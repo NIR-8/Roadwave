@@ -50,7 +50,7 @@ button:active{transform:scale(.97)}
 .cta{padding:15px;border-radius:14px;border:0;background:var(--ac);color:#fff;font:700 16px system-ui;margin-top:8px}.cta:disabled{opacity:.6}
 .alt{display:block;text-align:center;padding:12px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);text-decoration:none;font:600 14px system-ui}
 #pMsg{color:var(--mu);font-size:12px}
-header{gap:6px}h1{font-size:16px;white-space:nowrap}.hb{display:flex;gap:4px}.hb button{width:34px;height:30px;border-radius:10px;border:1px solid var(--bd);background:var(--card);font-size:15px;padding:0}
+header{gap:6px}h1{font-size:16px;white-space:nowrap}.hb{display:flex;gap:4px}.hb button{width:34px;height:30px;border-radius:10px;border:1px solid var(--bd);background:var(--card);font-size:15px;padding:0}#bV{width:52px;font-size:12px;font-weight:800}
 #sheet{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
 .sh{width:100%;max-height:86%;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:14px 14px calc(16px + var(--safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
 .shh{display:flex;justify-content:space-between;align-items:center}.shh b{font-size:18px}.shh button{border:0;background:var(--card);border-radius:50%;width:32px;height:32px;color:var(--tx)}
@@ -253,7 +253,7 @@ header .chip{margin-left:auto}
 #nvSide button,#nvMenu button{min-height:46px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body><div id="app" hidden>
-<header><button id="bBack" aria-label="Back to map">←</button><div class="tabs2"><button id="nS" class="on">🧭 Scan</button><button id="nC">🗺️ Cover</button><button id="nW">📶 Wi‑Fi</button></div><span class="chip" id="cG">GPS –</span><div class="hb"><button id="bSc" aria-label="Saved scans">📂</button><button id="bSt" aria-label="Settings">⚙️</button></div></header>
+<header><button id="bBack" aria-label="Back to map">←</button><div class="tabs2"><button id="nS" class="on">🧭 Scan</button><button id="nC">🗺️ Cover</button><button id="nW">📶 Wi‑Fi</button></div><span class="chip" id="cG">GPS –</span><div class="hb"><button id="bV" aria-label="OneVault account">Vault</button><button id="bSc" aria-label="Saved scans">📂</button><button id="bSt" aria-label="Settings">⚙️</button></div></header>
 <div class="pg" id="pgScan">
 <section class="guide"><svg id="arrow" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--bd)" stroke-width="3"/><path d="M50 10 L74 62 L50 50 L26 62Z" fill="var(--ac)"/></svg>
 <div><div id="msg">Tap Start</div><div id="sub">Then walk slowly to map your signal.</div></div></section>
@@ -1019,7 +1019,7 @@ function csv(){const r=['lat,lon,altitude_m,signal_pct,dbm,sinr_db,band,network,
 async function exportCSV(){if(!HIST.length)return toast('Nothing to export yet');await shareText('Signal map',csv())}
 async function speedTest(){const b=$('spB');b.disabled=true;setT('spR','Testing…');
  try{const t=performance.now(),r=await fetch('https://speed.cloudflare.com/__down?bytes=3000000',{cache:'no-store'}),n=(await r.arrayBuffer()).byteLength;setT('spR',(n*8/((performance.now()-t)/1000)/1e6).toFixed(1)+' Mbps ↓')}catch(e){setT('spR','Unavailable')}b.disabled=false}
-$('bSc').onclick=()=>openSheet('scans');$('bSt').onclick=()=>openSheet('set');$('shX').onclick=()=>closeSheet();
+$('bV').onclick=()=>openSheet('set');$('bSc').onclick=()=>openSheet('scans');$('bSt').onclick=()=>openSheet('set');$('shX').onclick=()=>closeSheet();
 $('tS').onclick=()=>tabTo('scans');$('tK').onclick=()=>{tabTo('spots');renderMarks()};$('tG').onclick=()=>tabTo('set');$('svB').onclick=()=>saveScan();$('exB').onclick=exportCSV;$('spB').onclick=speedTest;
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 $('clr').onclick=e=>{const b=e.target;if(b.dataset.arm){reset();HIST=[];MK=[];histLast=null;csel=null;try{localStorage.removeItem('sf-sessions');localStorage.removeItem('sf-hist');localStorage.removeItem('sf-marks')}catch(x){}renderMarks();covDirty=true;renderList();b.dataset.arm='';b.textContent='Delete all saved data';toast('All data deleted')}else{b.dataset.arm='1';b.textContent='Tap again to confirm';setTimeout(()=>{b.dataset.arm='';b.textContent='Delete all saved data'},3000)}};
