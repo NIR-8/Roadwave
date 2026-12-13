@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: ['app/**', 'tests/**', '*.kts', 'gradle.properties', '.github/workflows/signalfinder.yml']
+  pull_request:
+    paths: ['app/**', 'tests/**', '*.kts', 'gradle.properties', '.github/workflows/signalfinder.yml']
 permissions:
   contents: write
 concurrency:
@@ -32,7 +34,16 @@ jobs:
         run: |
           gradle assembleDebug --no-daemon --console=plain --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk RoadWave-${{ github.run_number }}.apk
+      - name: Upload pull-request APK artifact
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoadWave-debug-${{ github.run_number }}
+          path: RoadWave-${{ github.run_number }}.apk
+          if-no-files-found: error
+          retention-days: 7
       - name: Publish APK to Releases
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: roadwave-${{ github.run_number }}

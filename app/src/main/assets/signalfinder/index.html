@@ -299,6 +299,12 @@ header .chip{margin-left:auto}
 <div id="pK" hidden><p class="mu" style="margin-top:0">Stand at each place you want to compare (e.g. the corners of your terrace), tap <b>📍 Mark</b> and hold still ~10 s. The reading is averaged, so it doesn't flicker. Strongest spot is ranked first.</p>
 <div id="mkList"></div><div class="row2" style="margin-top:10px"><button id="mkShare">Share comparison</button><button id="mkClear">Clear spots</button></div></div>
 <div id="pG" class="st" hidden>
+<label>OneVault account &amp; sync</label>
+<p class="mu">Sign in with your Vault user ID and password to sync saved signal history and saved scans across your apps. Live location is not uploaded.</p>
+<input id="vUser" class="in" placeholder="Vault user ID" autocomplete="username" autocapitalize="none">
+<input id="vPass" class="in" type="password" placeholder="Vault password" autocomplete="current-password">
+<div class="row2"><button class="p" id="vConnect">Connect &amp; sync</button><button id="vDisconnect">Sign out</button></div>
+<p class="mu" id="vStatus">Not connected · data stays on this phone.</p>
 <label>Theme</label><div class="sg"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button><button data-th="sun">Sunlight</button></div>
 <label>Units</label><div class="sg"><button data-un="m">Metric</button><button data-un="ft">Imperial</button></div>
 <label>Scan speed</label><div class="sg"><button data-sp="normal">Normal</button><button data-sp="eco">Battery saver</button></div>
@@ -571,7 +577,148 @@ function drawTiles(g,ref,x0,x1,y0,y1,pxm){
 const rec=p=>({sinr:p.sinr==null?null:p.sinr,band:p.band||'',la:p.la,lo:p.lo,s:Math.round(p.score*10)/10,t:p.t,alt:p.alt==null?null:p.alt,net:p.net||'',op:p.op||'',dbm:p.dbm==null?null:p.dbm});
 const LOG_KEEP_MS=6*24*60*60*1000;
 function pruneHistory(){const cut=Date.now()-LOG_KEEP_MS;HIST=HIST.filter(p=>p.pinned===true||(Number(p.t)||0)>=cut)}
-function histSave(){pruneHistory();try{localStorage.setItem('sf-hist',JSON.stringify(HIST))}catch(e){}}
+function histSave(){pruneHistory();try{localStorage.setItem('sf-hist',JSON.stringify(HIST))}catch(e){}scheduleVaultSync()}
+/* OneVault account sync: only saved RoadWave logs/scans are uploaded. */
+const VAULT_API_KEY='AIzaSyAF1nxXeZhz7LvWpQFTnFYNifuZII_R-mE';
+const VAULT_PROJECT='onekey-5067d';
+const VAULT_ADMIN_EMAIL='tvk.manojkumar15@gmail.com';
+let vaultSession=null,vaultSyncTimer=null,vaultSyncBusy=false;
+function vaultStatus(msg){const e=$('vStatus');if(e)e.textContent=msg}
+async function vaultDerivedPassword(user,password,version){
+ const enc=new TextEncoder(),raw=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
+ const salt=(version===1?'nir8-vault-auth:':'nir8-vault-auth2:')+user;
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:version===1?310000:600000,hash:'SHA-256'},raw,256);
+ return btoa(String.fromCharCode.apply(null,Array.from(new Uint8Array(bits))));
+}
+async function vaultAuthAttempt(email,password){
+ const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+VAULT_API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
+ const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'Sign-in failed');return j;
+}
+async function vaultSignIn(user,password){
+ const u=String(user||'').trim().toLowerCase();
+ if(!/^[a-z0-9_]{3,24}$/.test(u)||!password)throw new Error('Enter your Vault user ID and password.');
+ let result=null,lastError=null,authVersion=0;
+ for(const version of [2,1]){
+  try{result=await vaultAuthAttempt(u+'@vault.nir8.invalid',await vaultDerivedPassword(u,password,version));authVersion=version;break}
+  catch(e){lastError=e;if(!/INVALID_LOGIN_CREDENTIALS|EMAIL_NOT_FOUND|INVALID_PASSWORD|USER_DISABLED|INVALID_EMAIL/.test(String(e.message)))throw e}
+ }
+ if(!result&&u==='232615'){
+  try{result=await vaultAuthAttempt(VAULT_ADMIN_EMAIL,password)}catch(e){lastError=e}
+ }
+ if(!result)throw new Error(/EMAIL_NOT_FOUND|USER_NOT_FOUND/.test(String(lastError&&lastError.message))?'Open OneVault and sign in once to complete migration of this older account, then try again.':'Vault ID or password is incorrect.');
+ if(authVersion===1){
+  try{
+   const v2=await vaultDerivedPassword(u,password,2);
+   const response=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:update?key='+VAULT_API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:result.idToken,password:v2,returnSecureToken:true})});
+   if(response.ok)result=await response.json();
+  }catch(e){/* keep the valid legacy session; retry upgrade on a later sign-in */}
+ }
+ vaultSession={uid:result.localId,idToken:result.idToken,refreshToken:result.refreshToken,expiresAt:Date.now()+Number(result.expiresIn||3600)*1000,user:u};
+ try{sessionStorage.setItem('rw_vault_refresh',result.refreshToken);sessionStorage.setItem('rw_vault_user',u)}catch(e){}
+ return vaultSession;
+}
+async function vaultToken(){
+ if(!vaultSession)throw new Error('Connect your OneVault account first.');
+ if(Date.now()<vaultSession.expiresAt-60000)return vaultSession.idToken;
+ const body=new URLSearchParams({grant_type:'refresh_token',refresh_token:vaultSession.refreshToken});
+ const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+VAULT_API_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});
+ const j=await r.json();if(!r.ok)throw new Error('Vault session expired. Sign in again.');
+ vaultSession.idToken=j.id_token;vaultSession.refreshToken=j.refresh_token;vaultSession.expiresAt=Date.now()+Number(j.expires_in||3600)*1000;
+ try{sessionStorage.setItem('rw_vault_refresh',j.refresh_token)}catch(e){}
+ return vaultSession.idToken;
+}
+function vaultCollection(name){return 'users/'+encodeURIComponent(vaultSession.uid)+'/apps/roadwave/'+name}
+function vaultDocUrl(path){return 'https://firestore.googleapis.com/v1/projects/'+VAULT_PROJECT+'/databases/(default)/documents/'+path}
+async function vaultRequest(url,method,body){
+ const token=await vaultToken(),opts={method,headers:{Authorization:'Bearer '+token}};
+ if(body!==undefined){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body)}
+ const r=await fetch(url,opts),txt=await r.text();
+ if(!r.ok)throw new Error('Cloud sync failed ('+r.status+'): '+txt.slice(0,180));
+ return txt?JSON.parse(txt):{};
+}
+async function vaultReadCollection(name){
+ const out=[];let page='';
+ do{
+  const url=vaultDocUrl(vaultCollection(name))+'?pageSize=1000'+(page?'&pageToken='+encodeURIComponent(page):'');
+  const j=await vaultRequest(url,'GET');
+  (j.documents||[]).forEach(d=>{try{const raw=d.fields&&d.fields.payload&&d.fields.payload.stringValue;if(raw){const item=JSON.parse(raw);item.__docId=d.name.split('/').pop();out.push(item)}}catch(e){}});
+  page=j.nextPageToken||'';
+ }while(page);
+ return out;
+}
+function vaultHistoryId(p){
+ const raw=String(Math.round(Number(p.t)||0))+'_'+String(Math.round(Number(p.la||0)*100000))+'_'+String(Math.round(Number(p.lo||0)*100000));
+ return 'h_'+raw.replace(/[^A-Za-z0-9_-]/g,'_');
+}
+function vaultSessionId(p){return String(p.id||('s_'+Math.round(Number(p.t)||0))).replace(/[^A-Za-z0-9_-]/g,'_')}
+async function vaultWriteCollection(name,items,idFn){
+ const path=vaultCollection(name),ids=new Set();
+ for(const item of items){
+  const id=idFn(item);ids.add(id);
+  await vaultRequest(vaultDocUrl(path+'/'+encodeURIComponent(id))+'?updateMask.fieldPaths=payload','PATCH',{fields:{payload:{stringValue:JSON.stringify(item)}}});
+ }
+ const remote=await vaultReadCollection(name);
+ for(const item of remote){const id=item.__docId;if(id&&!ids.has(id))await vaultRequest(vaultDocUrl(path+'/'+encodeURIComponent(id)),'DELETE')}
+}
+function mergeVaultItems(local,remote,idFn){
+ const map=new Map();
+ local.forEach(x=>map.set(idFn(x),Object.assign({},x)));
+ remote.forEach(x=>{
+  const id=idFn(x),old=map.get(id);
+  if(!old)map.set(id,Object.assign({},x));
+  else if(x.pinned===true||old.pinned===true)map.set(id,Object.assign({},old,{pinned:true}));
+ });
+ return Array.from(map.values());
+}
+async function syncVaultData(){
+ if(!vaultSession||vaultSyncBusy)return;
+ vaultSyncBusy=true;vaultStatus('Syncing saved signal history and scans…');
+ try{
+  const remoteHistory=await vaultReadCollection('history'),remoteSessions=await vaultReadCollection('sessions');
+  let history=mergeVaultItems(HIST,remoteHistory,vaultHistoryId);
+  let sessions=mergeVaultItems(lsGet('sf-sessions',[]),remoteSessions,vaultSessionId);
+  const cut=Date.now()-LOG_KEEP_MS;
+  history=history.filter(p=>p.pinned===true||(Number(p.t)||0)>=cut).sort((a,b)=>(a.t||0)-(b.t||0));
+  sessions=sessions.filter(p=>p.pinned===true||(Number(p.t)||0)>=cut).sort((a,b)=>(b.t||0)-(a.t||0));
+  HIST=history;try{localStorage.setItem('sf-hist',JSON.stringify(HIST))}catch(e){}
+  sessions=sessions.map(p=>Object.assign({},p,{id:vaultSessionId(p)}));lsSet('sf-sessions',sessions);
+  await vaultWriteCollection('history',history,vaultHistoryId);
+  await vaultWriteCollection('sessions',sessions,vaultSessionId);
+  renderList();
+  vaultStatus('Synced · '+history.length+' signal records · '+sessions.length+' saved scans.');
+ }catch(e){vaultStatus('Sync paused: '+(e.message||e));}
+ finally{vaultSyncBusy=false}
+}
+function scheduleVaultSync(){
+ if(!vaultSession||vaultSyncBusy)return;
+ clearTimeout(vaultSyncTimer);vaultSyncTimer=setTimeout(()=>syncVaultData(),2500);
+}
+async function vaultRestoreSession(){
+ try{
+  const refresh=sessionStorage.getItem('rw_vault_refresh'),user=sessionStorage.getItem('rw_vault_user');
+  if(!refresh||!user)return;
+  vaultSession={uid:'',idToken:'',refreshToken:refresh,expiresAt:0,user};
+  const body=new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh});
+  const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+VAULT_API_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});
+  const j=await r.json();if(!r.ok)throw new Error('Please sign in again.');
+  vaultSession.uid=j.user_id;vaultSession.idToken=j.id_token;vaultSession.refreshToken=j.refresh_token;vaultSession.expiresAt=Date.now()+Number(j.expires_in||3600)*1000;
+  $('vUser').value=user;await syncVaultData();
+ }catch(e){vaultSession=null;try{sessionStorage.removeItem('rw_vault_refresh')}catch(x){}vaultStatus('Not connected · '+(e.message||'sign in to sync'))}
+}
+$('vConnect').onclick=async()=>{
+ const b=$('vConnect'),user=$('vUser').value,password=$('vPass').value;
+ b.disabled=true;b.textContent='Connecting…';
+ try{await vaultSignIn(user,password);$('vPass').value='';await syncVaultData();toast('OneVault connected')}
+ catch(e){vaultStatus(e.message||'Could not connect');toast(e.message||'Could not connect')}
+ finally{b.disabled=false;b.textContent='Connect & sync'}
+};
+$('vDisconnect').onclick=()=>{
+ vaultSession=null;clearTimeout(vaultSyncTimer);
+ try{sessionStorage.removeItem('rw_vault_refresh');sessionStorage.removeItem('rw_vault_user')}catch(e){}
+ vaultStatus('Signed out · saved data remains on this phone and in Vault.');
+};
+setTimeout(vaultRestoreSession,500);
+
 function histLoad(){
  try{const d=JSON.parse(localStorage.getItem('sf-hist')||'null');if(Array.isArray(d)){HIST=d;pruneHistory();histSave();return}}catch(e){}
  const seen=new Set(),add=(p,o)=>{let la=p.la,lo=p.lo;if(la==null&&o){la=o.la+p.y/110540;lo=o.lo+p.x/(111320*Math.cos(o.la*D))}if(la==null)return;
@@ -860,12 +1007,12 @@ function renderList(){const cut=Date.now()-LOG_KEEP_MS;let ss=lsGet('sf-sessions
  $('list').innerHTML=ss.length?ss.map((s,i)=>'<div class="it"><div><b>'+esc(s.name)+'</b><small>'+s.S.length+' spots · best '+Math.round(Math.max(...s.S.map(p=>p.score)))+'%'+(s.pinned?' · ★ Pinned':'')+'</small></div><div><button data-ld="'+i+'">Open</button><button data-pin="'+i+'">'+(s.pinned?'Unpin':'Pin')+'</button><button data-dl="'+i+'" aria-label="Delete">🗑</button></div></div>').join(''):'<p class="mu">No saved scans yet. Walk around, then tap “Save current scan”.</p>'}
 function saveScan(silent){if(S.length<3||!org){if(!silent)toast('Scan at least 3 spots first');return}
  const ss=lsGet('sf-sessions',[]),d=new Date(),name=(silent?'Auto-saved · ':'Scan · ')+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
- ss.unshift({name,t:Date.now(),org,S,Tr,pinned:false});const cut=Date.now()-LOG_KEEP_MS;const kept=ss.filter(s=>s.pinned===true||(Number(s.t)||0)>=cut);lsSet('sf-sessions',kept);renderList();if(!silent)toast('Scan saved')}
+ ss.unshift({id:'s_'+Date.now(),name,t:Date.now(),org,S,Tr,pinned:false});const cut=Date.now()-LOG_KEEP_MS;const kept=ss.filter(s=>s.pinned===true||(Number(s.t)||0)>=cut);lsSet('sf-sessions',kept);renderList();scheduleVaultSync();if(!silent)toast('Scan saved')}
 $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ss=lsGet('sf-sessions',[]);
- if(b.dataset.pin!=null){const i=+b.dataset.pin;if(!ss[i])return;ss[i].pinned=!ss[i].pinned;lsSet('sf-sessions',ss);renderList();toast(ss[i].pinned?'Scan pinned':'Scan unpinned')}
+ if(b.dataset.pin!=null){const i=+b.dataset.pin;if(!ss[i])return;ss[i].pinned=!ss[i].pinned;lsSet('sf-sessions',ss);renderList();scheduleVaultSync();toast(ss[i].pinned?'Scan pinned':'Scan unpinned')}
  else if(b.dataset.ld!=null){const s=ss[+b.dataset.ld];if(!s)return;if(timer)stop();if(!keep)saveScan(true);
   org=s.org;S=s.S;Tr=s.Tr||[];keep=true;sel=null;heatD=true;let sx=0,sy=0;S.forEach(p=>{sx+=p.x;sy+=p.y});pos={x:sx/S.length,y:sy/S.length};fix=false;setMode('explore');save();closeSheet();toast('Opened “'+s.name+'”')}
- else if(b.dataset.dl!=null){if(b.dataset.arm){ss.splice(+b.dataset.dl,1);lsSet('sf-sessions',ss);renderList()}else{b.dataset.arm='1';b.textContent='Delete?';setTimeout(()=>{b.dataset.arm='';b.textContent='🗑'},2500)}}};
+ else if(b.dataset.dl!=null){if(b.dataset.arm){ss.splice(+b.dataset.dl,1);lsSet('sf-sessions',ss);renderList();scheduleVaultSync()}else{b.dataset.arm='1';b.textContent='Delete?';setTimeout(()=>{b.dataset.arm='';b.textContent='🗑'},2500)}}};
 function csv(){const r=['lat,lon,altitude_m,signal_pct,dbm,sinr_db,band,network,operator,time'];
  HIST.forEach(p=>r.push([p.la.toFixed(6),p.lo.toFixed(6),p.alt!=null?p.alt:'',Math.round(p.s),p.dbm!=null?p.dbm:'',p.sinr!=null?p.sinr:'',p.band||'',p.net||'',(p.op||'').replace(/,/g,' '),new Date(p.t||0).toISOString()].join(',')));return r.join('\n')}
 async function exportCSV(){if(!HIST.length)return toast('Nothing to export yet');await shareText('Signal map',csv())}
