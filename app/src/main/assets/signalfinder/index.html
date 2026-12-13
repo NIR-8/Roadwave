@@ -579,7 +579,7 @@ const LOG_KEEP_MS=6*24*60*60*1000;
 function pruneHistory(){const cut=Date.now()-LOG_KEEP_MS;HIST=HIST.filter(p=>p.pinned===true||(Number(p.t)||0)>=cut)}
 function histSave(){pruneHistory();try{localStorage.setItem('sf-hist',JSON.stringify(HIST))}catch(e){}scheduleVaultSync()}
 /* OneVault account sync: only saved RoadWave logs/scans are uploaded. */
-const VAULT_API_KEY='AIzaSyAF1nxXeZhz7LvWpQFTnFYNifuZII_R-mE';
+const VAULT_API_KEY='__FIREBASE_API_KEY__';
 const VAULT_PROJECT='onekey-5067d';
 const VAULT_ADMIN_EMAIL='tvk.manojkumar15@gmail.com';
 let vaultSession=null,vaultSyncTimer=null,vaultSyncBusy=false;
