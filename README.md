@@ -1,4 +1,9 @@
-# RoadWave / Signal Finder
+# Roadwave
+
+**See the Road. Find Your Way.**
+
+Smarter signals. Better journeys.
+
 
 Android app: a WebView UI (`app/src/main/assets/signalfinder/index.html`) with native helpers in Kotlin.
 

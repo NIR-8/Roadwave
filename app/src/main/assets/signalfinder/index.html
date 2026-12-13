@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RoadWave</title>
+<title>Roadwave — See the Road. Find Your Way.</title>
+<meta name="description" content="See the Road. Find Your Way. Smarter signals. Better journeys.">
 <script>
 (function(){var cb={},n=0;
 window.__pf=function(id,ok,d){var c=cb[id];if(!c)return;delete cb[id];ok?c.res(d):c.rej(new Error(String(d)))};
@@ -111,7 +112,7 @@ header .chip{margin-left:auto}
 .nvMe{width:30px;height:30px}.nvMe i{display:block;width:30px;height:30px;transition:transform .3s}
 .nvLeg{position:absolute;left:10px;bottom:150px;z-index:600;background:var(--card);border-radius:10px;padding:5px 8px;font:600 11px system-ui;display:flex;gap:7px;box-shadow:0 2px 6px #0004}
 .nvLeg u{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;text-decoration:none}
-/* ===== RoadWave shell: bottom tabs + full-screen pages ===== */
+/* ===== Roadwave shell: bottom tabs + full-screen pages ===== */
 :root{--tb:0px;--dashH:112px}
 #app{height:calc(100% - var(--tb))}
 @keyframes rwp{50%{opacity:.25}}
@@ -316,7 +317,7 @@ header .chip{margin-left:auto}
 <div id="phBox" class="st" hidden><label>5G details (optional)</label><div class="row2"><button id="phB">Allow exact 5G SA / NSA detection</button></div><p class="mu">Android calls this the "phone" permission. Signal, SINR and band work without it — it only makes the SA/NSA label exact. Nothing is sent anywhere.</p></div>
 <label>Standing still</label><div class="sg"><button data-ap="on">Pause GPS</button><button data-ap="off">Keep GPS on</button></div>
 <div id="spBox" class="st" hidden><label>Internet speed</label><div class="row2"><button id="spB">Run speed test</button><span id="spR" class="mu" style="flex:1;text-align:center;align-self:center">–</span></div></div>
-<label>About</label><p class="mu">RoadWave v2.1 · build <b id="bld"></b>. Signal scans and saved data stay on your phone. Your position is sent only to look things up: OpenStreetMap (place names, search, routes), Wikipedia (attractions and area facts) and Google News (local headlines), and to your own friends database if you join a group.<br>Map data © OpenStreetMap contributors.</p>
+<label>About</label><p class="mu">Roadwave v2.1 · build <b id="bld"></b>. Signal scans and saved data stay on your phone. Your position is sent only to look things up: OpenStreetMap (place names, search, routes), Wikipedia (attractions and area facts) and Google News (local headlines), and to your own friends database if you join a group.<br>Map data © OpenStreetMap contributors.</p>
 <div class="row2"><button id="clr">Delete all saved data</button></div></div></div></div>
 <div id="toast" hidden></div>
 <div id="ov"><div style="font-size:46px">📶</div><h2>Signal Finder</h2><p>Finds the direction of your strongest network. It needs your location and compass.</p>
@@ -359,7 +360,7 @@ header .chip{margin-left:auto}
 </div>
 <div id="pgRadio" class="tp" hidden><div class="tw">
 <div class="drvnav"><button class="bt" data-back>← Map</button><div class="sg2"><button data-t="radio">📻 Radio</button><button data-t="friends">👥 Friends</button></div></div>
-<div class="th"><h2>📻 RoadWave FM</h2><button class="air" id="rwAir">OFF AIR</button></div>
+<div class="th"><h2>📻 Roadwave FM</h2><button class="air" id="rwAir">OFF AIR</button></div>
 <div class="cd2"><div class="rwWhere" id="rwWhere">Waiting for GPS…</div><div class="rwPl" id="rwPl">Go on air and drive. I'll announce roads, villages, towns, cities, districts and states, plus attractions nearby.</div>
 <div class="rwPl" id="rwWx"></div>
 <div class="rwTick" id="rwTick">—</div>
@@ -580,7 +581,7 @@ const rec=p=>({sinr:p.sinr==null?null:p.sinr,band:p.band||'',la:p.la,lo:p.lo,s:M
 const LOG_KEEP_MS=6*24*60*60*1000;
 function pruneHistory(){const cut=Date.now()-LOG_KEEP_MS;HIST=HIST.filter(p=>(Number(p.t)||0)>=cut)}
 function histSave(){pruneHistory();try{localStorage.setItem('sf-hist',JSON.stringify(HIST))}catch(e){}scheduleVaultSync()}
-/* OneVault account sync: only saved RoadWave logs/scans are uploaded. */
+/* OneVault account sync: only saved Roadwave logs/scans are uploaded. */
 const VAULT_API_KEY='__FIREBASE_API_KEY__';
 const VAULT_PROJECT='onekey-5067d';
 const VAULT_ADMIN_EMAIL='tvk.manojkumar15@gmail.com';
@@ -1282,7 +1283,7 @@ return{hav,proj,cumul,bearing,words,silent,distTxt,distSay,durSay,summarize,loca
 })();
 </script>
 <script>
-/* ===== RoadWave: speed, FM-style announcements, nearby attractions, friends, Wi-Fi, tabs ===== */
+/* ===== Roadwave: speed, FM-style announcements, nearby attractions, friends, Wi-Fi, tabs ===== */
 const RW=(function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -1446,7 +1447,7 @@ function ident(){
  const w=[];if(loc.road)w.push('on '+clean(loc.road));
  const pl=loc.place||loc.hood;if(pl)w.push((loc.road?'in ':'in ')+clean(pl));
  if(loc.state)w.push(clean(loc.state));
- enqueue('RoadWave is on air.'+(w.length?' You are '+w.join(', ')+'.':''),'info',8,30000)}
+ enqueue('Roadwave is on air.'+(w.length?' You are '+w.join(', ')+'.':''),'info',8,30000)}
 function whereText(){
  const a=[];const pl=loc.place||loc.hood;if(pl)a.push(pl);if(loc.district&&loc.district!==pl)a.push(loc.district);if(loc.state)a.push(loc.state);return a.join(', ')}
 function uiWhere(){
@@ -1610,7 +1611,7 @@ function timeItem(){
  return{kind:'info',gap:2,lines:['It is '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.']}}
 function identItem(){
  if(Date.now()-lastIdent<20*60000)return null;lastIdent=Date.now();
- return{kind:'info',gap:2,lines:[pick(['You are listening to RoadWave F M, non-stop on the road.','This is RoadWave F M. Stay with us.'])]}}
+ return{kind:'info',gap:2,lines:[pick(['You are listening to Roadwave F M, non-stop on the road.','This is Roadwave F M. Stay with us.'])]}}
 async function pickItem(){
  let it=timeItem()||identItem();if(it)return it;
  const order=['news','fact','wx','pulse','news'];
@@ -1743,7 +1744,7 @@ function joinGroup(){
   const o=JSON.parse(unb64u(m[1])),u=normDb(o.u);
   if(!goodDb(u)||!/^[A-Za-z0-9_\-]{6,40}$/.test(o.r||''))throw new Error('invalid');
   const host=new URL(u).host;
-  if(!confirm('This invite connects RoadWave to Firebase host:\n\n'+host+'\n\nThe group may receive your name and live GPS only after you turn on “Share my location”. Continue?'))return;
+  if(!confirm('This invite connects Roadwave to Firebase host:\n\n'+host+'\n\nThe group may receive your name and live GPS only after you turn on “Share my location”. Continue?'))return;
   grp={room:o.r,db:u};ls.set('rw_grp',grp);shareOn=false;ls.set('rw_share',false);$('frJoinIn').value='';startFr();toast('Joined. Location sharing is OFF until you enable it.');
  }catch(e){toast('That invite code is not valid')}}
 
@@ -1765,7 +1766,7 @@ function wireFriends(){
  $('frHelp').onclick=()=>{const h=$('frHelpT');h.hidden=!h.hidden};
  $('frNew').onclick=newGroup;$('frJoin').onclick=joinGroup;$('frLeave').onclick=leaveGroup;
  $('frShare').onchange=()=>{shareOn=$('frShare').checked;ls.set('rw_share',shareOn);if(shareOn){pubAt=0;frTick()}else if(grp){try{fetch(dbUrl()+'/rooms/'+grp.room+'/'+prof.uid+'.json',{method:'DELETE'}).catch(()=>{})}catch(e){}}toast(shareOn?'Sharing your location':'Location sharing paused')};
- $('frInvite').onclick=()=>{if(!grp)return;try{shareText('Join my RoadWave group','Join my group on RoadWave 📍\n\nOpen the app → Friends → paste this code:\n'+invite())}catch(e){}};
+ $('frInvite').onclick=()=>{if(!grp)return;try{shareText('Join my Roadwave group','Join my group on Roadwave 📍\n\nOpen the app → Friends → paste this code:\n'+invite())}catch(e){}};
  $('frFit').onclick=fitAll;
  $('frOnce').onclick=()=>{if(!cur){toast('Waiting for GPS…');return}try{shareText('My location','I am here: https://maps.google.com/?q='+cur.la.toFixed(6)+','+cur.lo.toFixed(6))}catch(e){}};
  $('frList').onclick=e=>{const b=e.target.closest('button');if(!b)return;
@@ -2082,7 +2083,7 @@ function fuTick(){
  if(RD.fuel>0&&!fuWarn&&RD.fuelD>=RD.fuel*1000){fuWarn=true;rdSay('You have ridden '+sayD(RD.fuelD)+' since your last fill. Check the nearby tab for fuel stations.')}}
 /* diagnostics */
 function diagText(){
- const o=['RoadWave diagnostics',new Date().toISOString(),'Version '+VER+' build '+BUILD,navigator.userAgent,'Screen '+screen.width+'x'+screen.height+' @'+devicePixelRatio,
+ const o=['Roadwave diagnostics',new Date().toISOString(),'Version '+VER+' build '+BUILD,navigator.userAgent,'Screen '+screen.width+'x'+screen.height+' @'+devicePixelRatio,
   'Native '+(NAT?'yes':'no')+', GPS fix '+(cur?Math.round((Date.now()-cur.t)/1000)+'s ago, ±'+Math.round(cur.acc||0)+' m':'none'),
   'Rider settings '+JSON.stringify({crash:RD.crash,sig:RD.sig,fuel:RD.fuel,fuelKm:Math.round(RD.fuelD/1000)}),
   'Errors ('+ERRS.length+'):'];
@@ -2098,7 +2099,7 @@ function wireRider(){
  $('rdFuel').onclick=e=>{const b=e.target.closest('button');if(!b)return;RD.fuel=+b.dataset.f;fuWarn=RD.fuelD>=RD.fuel*1000&&RD.fuel>0;rdSave();rdUi()};
  $('rdFilled').onclick=()=>{RD.fuelD=0;fuWarn=false;rdSave();rdUi();toast('Fuel counter reset')};
  $('rdTest').onclick=crStart;
- $('rdDiag').onclick=()=>shareText('RoadWave diagnostics',diagText());
+ $('rdDiag').onclick=()=>shareText('Roadwave diagnostics',diagText());
  rdUi();setInterval(crTick,1000);setInterval(sgTick,15000);setInterval(()=>{fuTick();if(!document.hidden&&tab==='radio')rdUi()},5000)}
 function init(){
  window.RW_SIG=false;
