@@ -577,7 +577,7 @@ function drawTiles(g,ref,x0,x1,y0,y1,pxm){
 /* ---- history: every spot ever recorded (kept on the device) ---- */
 const rec=p=>({sinr:p.sinr==null?null:p.sinr,band:p.band||'',la:p.la,lo:p.lo,s:Math.round(p.score*10)/10,t:p.t,alt:p.alt==null?null:p.alt,net:p.net||'',op:p.op||'',dbm:p.dbm==null?null:p.dbm});
 const LOG_KEEP_MS=6*24*60*60*1000;
-function pruneHistory(){const cut=Date.now()-LOG_KEEP_MS;HIST=HIST.filter(p=>p.pinned===true||(Number(p.t)||0)>=cut)}
+function pruneHistory(){const cut=Date.now()-LOG_KEEP_MS;HIST=HIST.filter(p=>(Number(p.t)||0)>=cut)}
 function histSave(){pruneHistory();try{localStorage.setItem('sf-hist',JSON.stringify(HIST))}catch(e){}scheduleVaultSync()}
 /* OneVault account sync: only saved RoadWave logs/scans are uploaded. */
 const VAULT_API_KEY='__FIREBASE_API_KEY__';
@@ -667,7 +667,7 @@ function mergeVaultItems(local,remote,idFn){
  remote.forEach(x=>{
   const id=idFn(x),old=map.get(id);
   if(!old)map.set(id,Object.assign({},x));
-  else if(x.pinned===true||old.pinned===true)map.set(id,Object.assign({},old,{pinned:true}));
+  
  });
  return Array.from(map.values());
 }
@@ -679,8 +679,8 @@ async function syncVaultData(){
   let history=mergeVaultItems(HIST,remoteHistory,vaultHistoryId);
   let sessions=mergeVaultItems(lsGet('sf-sessions',[]),remoteSessions,vaultSessionId);
   const cut=Date.now()-LOG_KEEP_MS;
-  history=history.filter(p=>p.pinned===true||(Number(p.t)||0)>=cut).sort((a,b)=>(a.t||0)-(b.t||0));
-  sessions=sessions.filter(p=>p.pinned===true||(Number(p.t)||0)>=cut).sort((a,b)=>(b.t||0)-(a.t||0));
+  history=history.filter(p=>(Number(p.t)||0)>=cut).sort((a,b)=>(a.t||0)-(b.t||0));
+  sessions=sessions.filter(p=>(Number(p.t)||0)>=cut).sort((a,b)=>(b.t||0)-(a.t||0));
   HIST=history;try{localStorage.setItem('sf-hist',JSON.stringify(HIST))}catch(e){}
   sessions=sessions.map(p=>Object.assign({},p,{id:vaultSessionId(p)}));lsSet('sf-sessions',sessions);
   await vaultWriteCollection('history',history,vaultHistoryId);
@@ -1004,14 +1004,13 @@ function tabTo(t){$('pS').hidden=t!=='scans';$('pK').hidden=t!=='spots';$('pG').
 function openSheet(t){tabTo(t);renderList();renderMarks();$('sheet').hidden=false;if(!pushed){try{history.pushState({sf:1},'');pushed=true}catch(e){}}}
 function closeSheet(pop){$('sheet').hidden=true;if(pushed&&!pop){pushed=false;try{history.back()}catch(e){}}else if(pop)pushed=false}
 addEventListener('popstate',()=>{if(!$('sheet').hidden)closeSheet(true)});
-function renderList(){const cut=Date.now()-LOG_KEEP_MS;let ss=lsGet('sf-sessions',[]);const fresh=ss.filter(s=>s.pinned===true||(Number(s.t)||0)>=cut);if(fresh.length!==ss.length){ss=fresh;lsSet('sf-sessions',ss)}
- $('list').innerHTML=ss.length?ss.map((s,i)=>'<div class="it"><div><b>'+esc(s.name)+'</b><small>'+s.S.length+' spots · best '+Math.round(Math.max(...s.S.map(p=>p.score)))+'%'+(s.pinned?' · ★ Pinned':'')+'</small></div><div><button data-ld="'+i+'">Open</button><button data-pin="'+i+'">'+(s.pinned?'Unpin':'Pin')+'</button><button data-dl="'+i+'" aria-label="Delete">🗑</button></div></div>').join(''):'<p class="mu">No saved scans yet. Walk around, then tap “Save current scan”.</p>'}
+function renderList(){const cut=Date.now()-LOG_KEEP_MS;let ss=lsGet('sf-sessions',[]);const fresh=ss.filter(s=>(Number(s.t)||0)>=cut);if(fresh.length!==ss.length){ss=fresh;lsSet('sf-sessions',ss)}
+ $('list').innerHTML=ss.length?ss.map((s,i)=>'<div class="it"><div><b>'+esc(s.name)+'</b><small>'+s.S.length+' spots · best '+Math.round(Math.max(...s.S.map(p=>p.score)))+'%</small></div><div><button data-ld="'+i+'">Open</button><button data-dl="'+i+'" aria-label="Delete">🗑</button></div></div>').join(''):'<p class="mu">No saved scans yet. Walk around, then tap “Save current scan”.</p>'}
 function saveScan(silent){if(S.length<3||!org){if(!silent)toast('Scan at least 3 spots first');return}
  const ss=lsGet('sf-sessions',[]),d=new Date(),name=(silent?'Auto-saved · ':'Scan · ')+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
- ss.unshift({id:'s_'+Date.now(),name,t:Date.now(),org,S,Tr,pinned:false});const cut=Date.now()-LOG_KEEP_MS;const kept=ss.filter(s=>s.pinned===true||(Number(s.t)||0)>=cut);lsSet('sf-sessions',kept);renderList();scheduleVaultSync();if(!silent)toast('Scan saved')}
+ ss.unshift({id:'s_'+Date.now(),name,t:Date.now(),org,S,Tr});const cut=Date.now()-LOG_KEEP_MS;const kept=ss.filter(s=>(Number(s.t)||0)>=cut);lsSet('sf-sessions',kept);renderList();scheduleVaultSync();if(!silent)toast('Scan saved')}
 $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ss=lsGet('sf-sessions',[]);
- if(b.dataset.pin!=null){const i=+b.dataset.pin;if(!ss[i])return;ss[i].pinned=!ss[i].pinned;lsSet('sf-sessions',ss);renderList();scheduleVaultSync();toast(ss[i].pinned?'Scan pinned':'Scan unpinned')}
- else if(b.dataset.ld!=null){const s=ss[+b.dataset.ld];if(!s)return;if(timer)stop();if(!keep)saveScan(true);
+ if(b.dataset.ld!=null){const s=ss[+b.dataset.ld];if(!s)return;if(timer)stop();if(!keep)saveScan(true);
   org=s.org;S=s.S;Tr=s.Tr||[];keep=true;sel=null;heatD=true;let sx=0,sy=0;S.forEach(p=>{sx+=p.x;sy+=p.y});pos={x:sx/S.length,y:sy/S.length};fix=false;setMode('explore');save();closeSheet();toast('Opened “'+s.name+'”')}
  else if(b.dataset.dl!=null){if(b.dataset.arm){ss.splice(+b.dataset.dl,1);lsSet('sf-sessions',ss);renderList();scheduleVaultSync()}else{b.dataset.arm='1';b.textContent='Delete?';setTimeout(()=>{b.dataset.arm='';b.textContent='🗑'},2500)}}};
 function csv(){const r=['lat,lon,altitude_m,signal_pct,dbm,sinr_db,band,network,operator,time'];
@@ -1660,20 +1659,28 @@ function drawAttr(){
 /* =================== friends =================== */
 const COLS=['#e5484d','#f76b15','#e5a50a','#30a46c','#0091ff','#6e56cf','#d6409f','#12a594'];
 let prof=Object.assign({uid:rand(10),name:'',color:COLS[Math.floor(Math.random()*COLS.length)]},ls.get('rw_prof',{}));ls.set('rw_prof',prof);
-let grp=ls.get('rw_grp',null),shareOn=ls.get('rw_share',true),dbDef=ls.get('rw_db','');
+let grp=ls.get('rw_grp',null),shareOn=false,dbDef=ls.get('rw_db','');
+ls.set('rw_share',false); // Re-consent after the host-validation update; never resume GPS sharing automatically.
 let mem={},fmk={},fLayer=null,pubAt=0,lastPub=null,pollT=null,nearSt={},batt=null,frOnline=true,leaveArm=false;
 const dbUrl=()=>(grp&&grp.db)||dbDef;
-const goodDb=u=>/^https:\/\/[^\s\/]+[^\s]*$/.test(u);
 const normDb=u=>String(u||'').trim().replace(/\.json$/,'').replace(/\/+$/,'');
+const goodDb=u=>{
+ try{
+  const x=new URL(normDb(u));
+  const host=x.hostname.toLowerCase();
+  const firebaseHost=host.endsWith('.firebaseio.com')||host.endsWith('.firebasedatabase.app');
+  return x.protocol==='https:'&&firebaseHost&&!x.username&&!x.password&&!x.port&&x.pathname==='/'&&!x.search&&!x.hash;
+ }catch(e){return false}
+};
 function frTick(){
- if(!grp||!shareOn||!cur||!dbUrl())return;
+ if(!grp||!shareOn||!cur||!goodDb(dbUrl()))return;
  const now=Date.now(),mv=lastPub?hav(lastPub,[cur.la,cur.lo]):1e9,gap=(cur.spd>1.5||mv>40)?8000:60000;
  if(now-pubAt<gap)return;pubAt=now;lastPub=[cur.la,cur.lo];
  const body={n:prof.name||'Friend',c:prof.color,la:+cur.la.toFixed(5),lo:+cur.lo.toFixed(5),sp:+cur.spd.toFixed(1),hd:cur.hd==null?null:Math.round(cur.hd),ac:Math.round(cur.acc||0),t:now,b:batt,s:window.RW_SOS?1:0};
  fetch(dbUrl()+'/rooms/'+grp.room+'/'+prof.uid+'.json',{method:'PUT',body:JSON.stringify(body)}).then(r=>{frOnline=r.ok;uiFrStatus()}).catch(()=>{frOnline=false;uiFrStatus()})}
 function schedulePoll(ms){clearTimeout(pollT);if(grp)pollT=setTimeout(poll,ms)}
 async function poll(){
- if(!grp||!dbUrl())return;
+ if(!grp||!goodDb(dbUrl()))return;
  try{if(!document.hidden){const j=await jget(dbUrl()+'/rooms/'+grp.room+'.json',9000);frOnline=true;applyMembers(j||{})}}catch(e){frOnline=false}
  uiFrStatus();schedulePoll((tab==='map'||tab==='friends')?(cur&&cur.spd>1.5?8000:15000):30000)}
 function applyMembers(j){
@@ -1726,13 +1733,19 @@ function startFr(){clearTimeout(pollT);mem={};started0=false;for(const u in fmk)
 function newGroup(){
  if(!dbUrl()){$('frSetup').hidden=false;toast('Add your database address first');return}
  if(!prof.name){toast('Type your name first');$('frName').focus();return}
- grp={room:'r'+rand(11),db:dbUrl()};ls.set('rw_grp',grp);shareOn=true;ls.set('rw_share',true);startFr();toast('Group created — tap Send invite')}
+ grp={room:'r'+rand(11),db:dbUrl()};ls.set('rw_grp',grp);shareOn=false;ls.set('rw_share',false);startFr();toast('Group created. Location sharing is OFF until you enable it.')}
 function joinGroup(){
- const m=String($('frJoinIn').value).match(/RW1\.[A-Za-z0-9_\-]+/);if(!m){toast('That does not look like an invite code');return}
+ const code=String($('frJoinIn').value).trim();
+ const m=code.match(/^RW1\.([A-Za-z0-9_\-]+)$/);if(!m){toast('Paste the complete invite code');return}
  if(!prof.name){toast('Type your name first');$('frName').focus();return}
- try{const o=JSON.parse(unb64u(m[0].slice(4)));const u=normDb(o.u);if(!goodDb(u)||!/^[A-Za-z0-9_\-]{6,40}$/.test(o.r||''))throw 0;
-  grp={room:o.r,db:u};ls.set('rw_grp',grp);shareOn=true;ls.set('rw_share',true);$('frJoinIn').value='';startFr();toast('Joined the group')}
- catch(e){toast('That invite code is not valid')}}
+ try{
+  const o=JSON.parse(unb64u(m[1])),u=normDb(o.u);
+  if(!goodDb(u)||!/^[A-Za-z0-9_\-]{6,40}$/.test(o.r||''))throw new Error('invalid');
+  const host=new URL(u).host;
+  if(!confirm('This invite connects RoadWave to Firebase host:\n\n'+host+'\n\nThe group may receive your name and live GPS only after you turn on “Share my location”. Continue?'))return;
+  grp={room:o.r,db:u};ls.set('rw_grp',grp);shareOn=false;ls.set('rw_share',false);$('frJoinIn').value='';startFr();toast('Joined. Location sharing is OFF until you enable it.');
+ }catch(e){toast('That invite code is not valid')}}
+
 function leaveGroup(){
  const b=$('frLeave');if(!leaveArm){leaveArm=true;b.textContent='Tap again to leave';setTimeout(()=>{leaveArm=false;b.textContent='Leave'},3000);return}
  leaveArm=false;b.textContent='Leave';
