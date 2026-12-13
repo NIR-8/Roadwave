@@ -569,9 +569,11 @@ function drawTiles(g,ref,x0,x1,y0,y1,pxm){
  return cnt}
 /* ---- history: every spot ever recorded (kept on the device) ---- */
 const rec=p=>({sinr:p.sinr==null?null:p.sinr,band:p.band||'',la:p.la,lo:p.lo,s:Math.round(p.score*10)/10,t:p.t,alt:p.alt==null?null:p.alt,net:p.net||'',op:p.op||'',dbm:p.dbm==null?null:p.dbm});
-function histSave(){try{localStorage.setItem('sf-hist',JSON.stringify(HIST))}catch(e){}}
+const LOG_KEEP_MS=6*24*60*60*1000;
+function pruneHistory(){const cut=Date.now()-LOG_KEEP_MS;HIST=HIST.filter(p=>p.pinned===true||(Number(p.t)||0)>=cut)}
+function histSave(){pruneHistory();try{localStorage.setItem('sf-hist',JSON.stringify(HIST))}catch(e){}}
 function histLoad(){
- try{const d=JSON.parse(localStorage.getItem('sf-hist')||'null');if(Array.isArray(d)){HIST=d;return}}catch(e){}
+ try{const d=JSON.parse(localStorage.getItem('sf-hist')||'null');if(Array.isArray(d)){HIST=d;pruneHistory();histSave();return}}catch(e){}
  const seen=new Set(),add=(p,o)=>{let la=p.la,lo=p.lo;if(la==null&&o){la=o.la+p.y/110540;lo=o.lo+p.x/(111320*Math.cos(o.la*D))}if(la==null)return;
   const k=la+','+lo+','+p.t;if(seen.has(k))return;seen.add(k);HIST.push(rec({...p,la,lo}))};
  lsGet('sf-sessions',[]).forEach(s=>(s.S||[]).forEach(p=>add(p,s.org)));S.forEach(p=>add(p,org));
@@ -854,13 +856,14 @@ function tabTo(t){$('pS').hidden=t!=='scans';$('pK').hidden=t!=='spots';$('pG').
 function openSheet(t){tabTo(t);renderList();renderMarks();$('sheet').hidden=false;if(!pushed){try{history.pushState({sf:1},'');pushed=true}catch(e){}}}
 function closeSheet(pop){$('sheet').hidden=true;if(pushed&&!pop){pushed=false;try{history.back()}catch(e){}}else if(pop)pushed=false}
 addEventListener('popstate',()=>{if(!$('sheet').hidden)closeSheet(true)});
-function renderList(){const ss=lsGet('sf-sessions',[]);
- $('list').innerHTML=ss.length?ss.map((s,i)=>'<div class="it"><div><b>'+esc(s.name)+'</b><small>'+s.S.length+' spots · best '+Math.round(Math.max(...s.S.map(p=>p.score)))+'%</small></div><div><button data-ld="'+i+'">Open</button><button data-dl="'+i+'" aria-label="Delete">🗑</button></div></div>').join(''):'<p class="mu">No saved scans yet. Walk around, then tap “Save current scan”.</p>'}
+function renderList(){const cut=Date.now()-LOG_KEEP_MS;let ss=lsGet('sf-sessions',[]);const fresh=ss.filter(s=>s.pinned===true||(Number(s.t)||0)>=cut);if(fresh.length!==ss.length){ss=fresh;lsSet('sf-sessions',ss)}
+ $('list').innerHTML=ss.length?ss.map((s,i)=>'<div class="it"><div><b>'+esc(s.name)+'</b><small>'+s.S.length+' spots · best '+Math.round(Math.max(...s.S.map(p=>p.score)))+'%'+(s.pinned?' · ★ Pinned':'')+'</small></div><div><button data-ld="'+i+'">Open</button><button data-pin="'+i+'">'+(s.pinned?'Unpin':'Pin')+'</button><button data-dl="'+i+'" aria-label="Delete">🗑</button></div></div>').join(''):'<p class="mu">No saved scans yet. Walk around, then tap “Save current scan”.</p>'}
 function saveScan(silent){if(S.length<3||!org){if(!silent)toast('Scan at least 3 spots first');return}
  const ss=lsGet('sf-sessions',[]),d=new Date(),name=(silent?'Auto-saved · ':'Scan · ')+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
- ss.unshift({name,t:Date.now(),org,S,Tr});if(ss.length>20)ss.length=20;lsSet('sf-sessions',ss);renderList();if(!silent)toast('Scan saved')}
+ ss.unshift({name,t:Date.now(),org,S,Tr,pinned:false});const cut=Date.now()-LOG_KEEP_MS;const kept=ss.filter(s=>s.pinned===true||(Number(s.t)||0)>=cut);lsSet('sf-sessions',kept);renderList();if(!silent)toast('Scan saved')}
 $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ss=lsGet('sf-sessions',[]);
- if(b.dataset.ld!=null){const s=ss[+b.dataset.ld];if(!s)return;if(timer)stop();if(!keep)saveScan(true);
+ if(b.dataset.pin!=null){const i=+b.dataset.pin;if(!ss[i])return;ss[i].pinned=!ss[i].pinned;lsSet('sf-sessions',ss);renderList();toast(ss[i].pinned?'Scan pinned':'Scan unpinned')}
+ else if(b.dataset.ld!=null){const s=ss[+b.dataset.ld];if(!s)return;if(timer)stop();if(!keep)saveScan(true);
   org=s.org;S=s.S;Tr=s.Tr||[];keep=true;sel=null;heatD=true;let sx=0,sy=0;S.forEach(p=>{sx+=p.x;sy+=p.y});pos={x:sx/S.length,y:sy/S.length};fix=false;setMode('explore');save();closeSheet();toast('Opened “'+s.name+'”')}
  else if(b.dataset.dl!=null){if(b.dataset.arm){ss.splice(+b.dataset.dl,1);lsSet('sf-sessions',ss);renderList()}else{b.dataset.arm='1';b.textContent='Delete?';setTimeout(()=>{b.dataset.arm='';b.textContent='🗑'},2500)}}};
 function csv(){const r=['lat,lon,altitude_m,signal_pct,dbm,sinr_db,band,network,operator,time'];
