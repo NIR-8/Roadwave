@@ -31,6 +31,8 @@ jobs:
           RW_DB_URL: ${{ vars.RW_DB_URL }}
         run: printf '%s' "$RW_DB_URL" > app/src/main/assets/signalfinder/dburl.txt
       - name: Build APK
+        env:
+          ORG_GRADLE_PROJECT_FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
         run: |
           gradle assembleDebug --no-daemon --console=plain --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk RoadWave-${{ github.run_number }}.apk
