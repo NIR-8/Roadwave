@@ -1660,7 +1660,8 @@ function drawAttr(){
 /* =================== friends =================== */
 const COLS=['#e5484d','#f76b15','#e5a50a','#30a46c','#0091ff','#6e56cf','#d6409f','#12a594'];
 let prof=Object.assign({uid:rand(10),name:'',color:COLS[Math.floor(Math.random()*COLS.length)]},ls.get('rw_prof',{}));ls.set('rw_prof',prof);
-let grp=ls.get('rw_grp',null),shareOn=ls.get('rw_share',true),dbDef=ls.get('rw_db','');
+let grp=ls.get('rw_grp',null),shareOn=false,dbDef=ls.get('rw_db','');
+ls.set('rw_share',false); // Re-consent after the host-validation update; never resume GPS sharing automatically.
 let mem={},fmk={},fLayer=null,pubAt=0,lastPub=null,pollT=null,nearSt={},batt=null,frOnline=true,leaveArm=false;
 const dbUrl=()=>(grp&&grp.db)||dbDef;
 const normDb=u=>String(u||'').trim().replace(/\.json$/,'').replace(/\/+$/,'');
@@ -1673,14 +1674,14 @@ const goodDb=u=>{
  }catch(e){return false}
 };
 function frTick(){
- if(!grp||!shareOn||!cur||!dbUrl())return;
+ if(!grp||!shareOn||!cur||!goodDb(dbUrl()))return;
  const now=Date.now(),mv=lastPub?hav(lastPub,[cur.la,cur.lo]):1e9,gap=(cur.spd>1.5||mv>40)?8000:60000;
  if(now-pubAt<gap)return;pubAt=now;lastPub=[cur.la,cur.lo];
  const body={n:prof.name||'Friend',c:prof.color,la:+cur.la.toFixed(5),lo:+cur.lo.toFixed(5),sp:+cur.spd.toFixed(1),hd:cur.hd==null?null:Math.round(cur.hd),ac:Math.round(cur.acc||0),t:now,b:batt,s:window.RW_SOS?1:0};
  fetch(dbUrl()+'/rooms/'+grp.room+'/'+prof.uid+'.json',{method:'PUT',body:JSON.stringify(body)}).then(r=>{frOnline=r.ok;uiFrStatus()}).catch(()=>{frOnline=false;uiFrStatus()})}
 function schedulePoll(ms){clearTimeout(pollT);if(grp)pollT=setTimeout(poll,ms)}
 async function poll(){
- if(!grp||!dbUrl())return;
+ if(!grp||!goodDb(dbUrl()))return;
  try{if(!document.hidden){const j=await jget(dbUrl()+'/rooms/'+grp.room+'.json',9000);frOnline=true;applyMembers(j||{})}}catch(e){frOnline=false}
  uiFrStatus();schedulePoll((tab==='map'||tab==='friends')?(cur&&cur.spd>1.5?8000:15000):30000)}
 function applyMembers(j){
