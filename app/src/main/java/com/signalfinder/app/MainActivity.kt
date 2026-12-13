@@ -126,7 +126,9 @@ class MainActivity : Activity() {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { goBackOrFinish() }
         }
         initTts()
-        wv.loadUrl("https://appassets.androidplatform.net/assets/signalfinder/index.html")
+        val page = assets.open("signalfinder/index.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            .replace("__FIREBASE_API_KEY__", BuildConfig.FIREBASE_API_KEY)
+        wv.loadDataWithBaseURL("https://appassets.androidplatform.net/assets/signalfinder/", page, "text/html", "UTF-8", null)
     }
 
     private val navAttrs = AudioAttributes.Builder()
