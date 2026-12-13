@@ -16,7 +16,7 @@
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
     </queries>
-    <application android:allowBackup="false" android:label="RoadWave" android:icon="@mipmap/ic_launcher" android:theme="@style/AppTheme">
+    <application android:allowBackup="false" android:label="Roadwave" android:icon="@mipmap/ic_launcher" android:theme="@style/AppTheme">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode|density|smallestScreenSize|screenLayout">
             <intent-filter>
