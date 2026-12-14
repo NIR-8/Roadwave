@@ -720,7 +720,16 @@ $('vDisconnect').onclick=()=>{
  try{sessionStorage.removeItem('rw_vault_refresh');sessionStorage.removeItem('rw_vault_user')}catch(e){}
  vaultStatus('Signed out · saved data remains on this phone and in Vault.');
 };
-setTimeout(vaultRestoreSession,500);
+setTimeout(async()=>{
+ await vaultRestoreSession();
+ try{
+  if(!vaultSession&&!localStorage.getItem('rw_vault_onboarding_skipped')){
+   const connect=confirm('Connect Roadwave to OneVault? Use the same Vault ID across your NIR8 apps to sync saved signal history and scans. Choose OK to sign in or create a Vault ID, or Cancel to skip for now.');
+   if(connect)openSheet('set');
+   else localStorage.setItem('rw_vault_onboarding_skipped','1');
+  }
+ }catch(e){}
+},500);
 
 function histLoad(){
  try{const d=JSON.parse(localStorage.getItem('sf-hist')||'null');if(Array.isArray(d)){HIST=d;pruneHistory();histSave();return}}catch(e){}
