@@ -749,7 +749,11 @@ function showRoadwaveVaultWelcome(){
   catch(e){status.textContent=e.message||'Could not connect';}
   finally{$('rwvwSign').disabled=false}
  };
- $('rwvwCreate').onclick=()=>{window.open('https://nir-8.github.io/OneVault/?create=1','_blank')};
+ $('rwvwCreate').onclick=()=>{
+ const card=overlay.querySelector('.rwvw-card');
+ card.innerHTML='<button class="rwvw-secondary" id="rwvwBack">← Back to Roadwave</button><h2>CREATE YOUR VAULT ID</h2><p class="rwvw-copy">Register securely with OneVault. When registration is complete, return here and sign in with your new Vault ID.</p><iframe title="OneVault registration" src="https://nir-8.github.io/OneVault/?create=1" style="display:block;width:100%;height:min(68vh,680px);border:0;border-radius:12px;background:#07070f"></iframe><p class="rwvw-status">If the registration page does not load, <a href="https://nir-8.github.io/OneVault/?create=1" target="_blank" rel="noopener" style="color:inherit">open OneVault registration</a>.</p>';
+ $('rwvwBack').onclick=()=>{overlay.remove();showRoadwaveVaultWelcome()};
+};
  $('rwvwGuest').onclick=()=>{localStorage.setItem('rw_vault_onboarding_skipped','1');overlay.remove()};
 }
 setTimeout(async()=>{
