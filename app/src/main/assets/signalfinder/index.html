@@ -254,7 +254,20 @@ header .chip{margin-left:auto}
 #nvBan b{font-size:32px;letter-spacing:-.5px}
 #nvSide button,#nvMenu button{min-height:46px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-</style></head><body><div id="app" hidden>
+
+/* Full-screen first-run OneVault welcome */
+#rwVaultWelcome{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:26px;background:var(--bg,#101820);color:var(--tx,#fff);font-family:system-ui}
+#rwVaultWelcome.on{display:flex}
+#rwVaultWelcome .rwvw-card{width:min(100%,440px);text-align:center;padding:32px 24px;border-radius:24px;background:var(--card,var(--bg));border:1px solid var(--bd,rgba(255,255,255,.16));box-shadow:0 20px 70px #0008}
+#rwVaultWelcome .rwvw-mark{width:76px;height:76px;border-radius:22px;margin:0 auto 18px;display:grid;place-items:center;font-size:38px;font-weight:900;background:var(--ac,#26745a);color:white}
+#rwVaultWelcome h2{font-size:25px;margin:0 0 7px;font-weight:850;letter-spacing:.03em}
+#rwVaultWelcome .rwvw-tag{font-size:13px;opacity:.72;margin:0 0 18px}
+#rwVaultWelcome .rwvw-copy{font-size:14px;line-height:1.55;opacity:.86;margin:0 0 22px}
+#rwVaultWelcome input{width:100%;box-sizing:border-box;padding:13px 14px;margin:0 0 10px;border-radius:11px;border:1px solid var(--bd,rgba(255,255,255,.2));background:var(--bg);color:inherit;font:inherit}
+#rwVaultWelcome button{width:100%;padding:13px 15px;margin:5px 0;border:0;border-radius:11px;font:700 14px system-ui;background:var(--ac,#26745a);color:#fff}
+#rwVaultWelcome button.rwvw-secondary{background:transparent;border:1px solid var(--bd,rgba(255,255,255,.2));color:inherit}
+#rwVaultWelcome .rwvw-status{min-height:18px;font-size:12px;opacity:.8;margin-top:10px}
+\n</style></head><body><div id="app" hidden>
 <header><button id="bBack" aria-label="Back to map">←</button><div class="tabs2"><button id="nS" class="on">🧭 Scan</button><button id="nC">🗺️ Cover</button><button id="nW">📶 Wi‑Fi</button></div><span class="chip" id="cG">GPS –</span><div class="hb"><span id="vLive" class="vault-live" role="status" aria-live="polite"><i></i><span id="vLiveText">Vault off</span></span><button id="bV" aria-label="OneVault account">Vault</button><button id="bSc" aria-label="Saved scans">📂</button><button id="bSt" aria-label="Settings">⚙️</button></div></header>
 <div class="pg" id="pgScan">
 <section class="guide"><svg id="arrow" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--bd)" stroke-width="3"/><path d="M50 10 L74 62 L50 50 L26 62Z" fill="var(--ac)"/></svg>
@@ -720,15 +733,28 @@ $('vDisconnect').onclick=()=>{
  try{sessionStorage.removeItem('rw_vault_refresh');sessionStorage.removeItem('rw_vault_user')}catch(e){}
  vaultStatus('Signed out · saved data remains on this phone and in Vault.');
 };
+function showRoadwaveVaultWelcome(){
+ if(vaultSession||localStorage.getItem('rw_vault_onboarding_skipped'))return;
+ if($('rwVaultWelcome')){$('rwVaultWelcome').classList.add('on');return}
+ const overlay=document.createElement('div');overlay.id='rwVaultWelcome';
+ overlay.innerHTML='<div class="rwvw-card"><div class="rwvw-mark">R</div><h2>ROADWAVE</h2><p class="rwvw-tag">See the Road. Find Your Way.</p><p class="rwvw-copy">Connect one Vault account to sync supported Roadwave history and scans across your NIR8 apps.</p><div id="rwvwForm" hidden><input id="rwvwUser" autocomplete="username" placeholder="Vault user ID"><input id="rwvwPass" type="password" autocomplete="current-password" placeholder="Vault password"></div><button id="rwvwSign">Sign in with Vault ID</button><button class="rwvw-secondary" id="rwvwCreate">Create a new Vault ID</button><button class="rwvw-secondary" id="rwvwGuest">Continue as guest</button><div class="rwvw-status" id="rwvwStatus">OneVault does not need to be installed. You can connect later in Settings.</div></div>';
+ document.body.appendChild(overlay);
+ $('rwvwSign').onclick=async()=>{
+  const form=$('rwvwForm'),status=$('rwvwStatus');
+  if(form.hidden){form.hidden=false;$('rwvwUser').focus();$('rwvwSign').textContent='Connect & sync';return}
+  const user=$('rwvwUser').value,password=$('rwvwPass').value;
+  if(!user.trim()||!password){status.textContent='Enter your Vault user ID and password.';return}
+  $('rwvwSign').disabled=true;status.textContent='Connecting securely…';
+  try{await vaultSignIn(user,password);await syncVaultData();overlay.remove();toast('OneVault connected')}
+  catch(e){status.textContent=e.message||'Could not connect';}
+  finally{$('rwvwSign').disabled=false}
+ };
+ $('rwvwCreate').onclick=()=>{window.open('https://nir-8.github.io/OneVault/?create=1','_blank')};
+ $('rwvwGuest').onclick=()=>{localStorage.setItem('rw_vault_onboarding_skipped','1');overlay.remove()};
+}
 setTimeout(async()=>{
  await vaultRestoreSession();
- try{
-  if(!vaultSession&&!localStorage.getItem('rw_vault_onboarding_skipped')){
-   const connect=confirm('Connect Roadwave to OneVault? Use the same Vault ID across your NIR8 apps to sync saved signal history and scans. Choose OK to sign in or create a Vault ID, or Cancel to skip for now.');
-   if(connect)openSheet('set');
-   else localStorage.setItem('rw_vault_onboarding_skipped','1');
-  }
- }catch(e){}
+ try{showRoadwaveVaultWelcome()}catch(e){}
 },500);
 
 function histLoad(){
