@@ -734,7 +734,7 @@ $('vDisconnect').onclick=()=>{
  vaultStatus('Signed out · saved data remains on this phone and in Vault.');
 };
 function showRoadwaveVaultWelcome(){
- if(vaultSession||localStorage.getItem('rw_vault_onboarding_skipped'))return;
+ if(vaultSession||localStorage.getItem('rw_vault_onboarding_version')==='2')return;
  if($('rwVaultWelcome')){$('rwVaultWelcome').classList.add('on');return}
  const overlay=document.createElement('div');overlay.id='rwVaultWelcome';
  overlay.innerHTML='<div class="rwvw-card"><div class="rwvw-mark">R</div><h2>ROADWAVE</h2><p class="rwvw-tag">See the Road. Find Your Way.</p><p class="rwvw-copy">Connect one Vault account to sync supported Roadwave history and scans across your NIR8 apps.</p><div id="rwvwForm" hidden><input id="rwvwUser" autocomplete="username" placeholder="Vault user ID"><input id="rwvwPass" type="password" autocomplete="current-password" placeholder="Vault password"></div><button id="rwvwSign">Sign in with Vault ID</button><button class="rwvw-secondary" id="rwvwCreate">Create a new Vault ID</button><button class="rwvw-secondary" id="rwvwGuest">Continue as guest</button><div class="rwvw-status" id="rwvwStatus">OneVault does not need to be installed. You can connect later in Settings.</div></div>';
@@ -754,7 +754,7 @@ function showRoadwaveVaultWelcome(){
  card.innerHTML='<button class="rwvw-secondary" id="rwvwBack">← Back to Roadwave</button><h2>CREATE YOUR VAULT ID</h2><p class="rwvw-copy">Register securely with OneVault. When registration is complete, return here and sign in with your new Vault ID.</p><iframe title="OneVault registration" src="https://nir-8.github.io/OneVault/?create=1" style="display:block;width:100%;height:min(68vh,680px);border:0;border-radius:12px;background:#07070f"></iframe><p class="rwvw-status">If the registration page does not load, <a href="https://nir-8.github.io/OneVault/?create=1" target="_blank" rel="noopener" style="color:inherit">open OneVault registration</a>.</p>';
  $('rwvwBack').onclick=()=>{overlay.remove();showRoadwaveVaultWelcome()};
 };
- $('rwvwGuest').onclick=()=>{localStorage.setItem('rw_vault_onboarding_skipped','1');overlay.remove()};
+ $('rwvwGuest').onclick=()=>{localStorage.setItem('rw_vault_onboarding_skipped','1');localStorage.setItem('rw_vault_onboarding_version','2');overlay.remove()};
 }
 setTimeout(async()=>{
  await vaultRestoreSession();
