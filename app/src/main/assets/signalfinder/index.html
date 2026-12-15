@@ -259,7 +259,8 @@ header .chip{margin-left:auto}
 #rwVaultWelcome{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:26px;background:var(--bg,#101820);color:var(--tx,#fff);font-family:system-ui}
 #rwVaultWelcome.on{display:flex}
 #rwVaultWelcome .rwvw-card{width:min(100%,440px);text-align:center;padding:32px 24px;border-radius:24px;background:var(--card,var(--bg));border:1px solid var(--bd,rgba(255,255,255,.16));box-shadow:0 20px 70px #0008}
-#rwVaultWelcome .rwvw-mark{width:76px;height:76px;border-radius:22px;margin:0 auto 18px;display:grid;place-items:center;font-size:38px;font-weight:900;background:var(--ac,#26745a);color:white}
+#rwVaultWelcome .rwvw-mark{width:88px;height:88px;border-radius:20px;margin:0 auto 18px;overflow:hidden;background:#fff;box-shadow:0 10px 28px #0003}
+#rwVaultWelcome .rwvw-mark img{display:block;width:100%;height:100%;object-fit:contain}
 #rwVaultWelcome h2{font-size:25px;margin:0 0 7px;font-weight:850;letter-spacing:.03em}
 #rwVaultWelcome .rwvw-tag{font-size:13px;opacity:.72;margin:0 0 18px}
 #rwVaultWelcome .rwvw-copy{font-size:14px;line-height:1.55;opacity:.86;margin:0 0 22px}
@@ -737,7 +738,7 @@ function showRoadwaveVaultWelcome(){
  if(vaultSession||localStorage.getItem('rw_vault_onboarding_version')==='2')return;
  if($('rwVaultWelcome')){$('rwVaultWelcome').classList.add('on');return}
  const overlay=document.createElement('div');overlay.id='rwVaultWelcome';
- overlay.innerHTML='<div class="rwvw-card"><div class="rwvw-mark">R</div><h2>ROADWAVE</h2><p class="rwvw-tag">See the Road. Find Your Way.</p><p class="rwvw-copy">Connect one Vault account to sync supported Roadwave history and scans across your NIR8 apps.</p><div id="rwvwForm"><input id="rwvwUser" autocomplete="username" placeholder="OneVault ID"><input id="rwvwPass" type="password" autocomplete="current-password" placeholder="OneVault password"></div><button id="rwvwSign">Sign in &amp; sync securely</button><button class="rwvw-secondary" id="rwvwCreate">Create a new Vault ID</button><button class="rwvw-secondary" id="rwvwGuest">Continue without login</button><div class="rwvw-status" id="rwvwStatus">Your saved history stays on this device when you continue without connecting.</div></div>';
+ overlay.innerHTML='<div class="rwvw-card"><div class="rwvw-mark"><img src="roadwave-icon.webp" alt="Roadwave"></div><h2>ROADWAVE</h2><p class="rwvw-tag">See the Road. Find Your Way.</p><p class="rwvw-copy">Connect one Vault account to sync supported Roadwave history and scans across your NIR8 apps.</p><div id="rwvwForm"><input id="rwvwUser" autocomplete="username" placeholder="OneVault ID"><input id="rwvwPass" type="password" autocomplete="current-password" placeholder="OneVault password"></div><button id="rwvwSign">Sign in &amp; sync securely</button><button class="rwvw-secondary" id="rwvwCreate">Create a new Vault ID</button><button class="rwvw-secondary" id="rwvwGuest">Continue without login</button><div class="rwvw-status" id="rwvwStatus">Your saved history stays on this device when you continue without connecting.</div></div>';
  document.body.appendChild(overlay);
  $('rwvwSign').onclick=async()=>{
   const status=$('rwvwStatus');
