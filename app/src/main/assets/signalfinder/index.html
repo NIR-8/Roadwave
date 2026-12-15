@@ -737,11 +737,10 @@ function showRoadwaveVaultWelcome(){
  if(vaultSession||localStorage.getItem('rw_vault_onboarding_version')==='2')return;
  if($('rwVaultWelcome')){$('rwVaultWelcome').classList.add('on');return}
  const overlay=document.createElement('div');overlay.id='rwVaultWelcome';
- overlay.innerHTML='<div class="rwvw-card"><div class="rwvw-mark">R</div><h2>ROADWAVE</h2><p class="rwvw-tag">See the Road. Find Your Way.</p><p class="rwvw-copy">Connect one Vault account to sync supported Roadwave history and scans across your NIR8 apps.</p><div id="rwvwForm" hidden><input id="rwvwUser" autocomplete="username" placeholder="Vault user ID"><input id="rwvwPass" type="password" autocomplete="current-password" placeholder="Vault password"></div><button id="rwvwSign">Sign in with Vault ID</button><button class="rwvw-secondary" id="rwvwCreate">Create a new Vault ID</button><button class="rwvw-secondary" id="rwvwGuest">Continue as guest</button><div class="rwvw-status" id="rwvwStatus">OneVault does not need to be installed. You can connect later in Settings.</div></div>';
+ overlay.innerHTML='<div class="rwvw-card"><div class="rwvw-mark">R</div><h2>ROADWAVE</h2><p class="rwvw-tag">See the Road. Find Your Way.</p><p class="rwvw-copy">Connect one Vault account to sync supported Roadwave history and scans across your NIR8 apps.</p><div id="rwvwForm"><input id="rwvwUser" autocomplete="username" placeholder="OneVault ID"><input id="rwvwPass" type="password" autocomplete="current-password" placeholder="OneVault password"></div><button id="rwvwSign">Sign in &amp; sync securely</button><button class="rwvw-secondary" id="rwvwCreate">Create a new Vault ID</button><button class="rwvw-secondary" id="rwvwGuest">Continue without login</button><div class="rwvw-status" id="rwvwStatus">Your saved history stays on this device when you continue without connecting.</div></div>';
  document.body.appendChild(overlay);
  $('rwvwSign').onclick=async()=>{
-  const form=$('rwvwForm'),status=$('rwvwStatus');
-  if(form.hidden){form.hidden=false;$('rwvwUser').focus();$('rwvwSign').textContent='Connect & sync';return}
+  const status=$('rwvwStatus');
   const user=$('rwvwUser').value,password=$('rwvwPass').value;
   if(!user.trim()||!password){status.textContent='Enter your Vault user ID and password.';return}
   $('rwvwSign').disabled=true;status.textContent='Connecting securely…';
