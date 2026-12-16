@@ -195,10 +195,10 @@ class MainActivity : Activity() {
             try { geoCb?.invoke(geoOrigin, ok, false) } catch (e: Exception) { }
             geoCb = null; geoOrigin = null
         } else if (code == 79) {
-            if (locId >= 0) reply(locId, true, "{\\"granted\\":$ok}")
+            if (locId >= 0) reply(locId, true, "{\"granted\":$ok}")
             locId = -1
         } else if (code == 77) {
-            if (phoneId >= 0) reply(phoneId, true, "{\\"granted\\":$ok}")
+            if (phoneId >= 0) reply(phoneId, true, "{\"granted\":$ok}")
             phoneId = -1
         } else if (code == 80) {
             val id = driveId
