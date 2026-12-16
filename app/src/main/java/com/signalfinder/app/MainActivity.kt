@@ -54,6 +54,7 @@ class MainActivity : Activity() {
     private var geoOrigin: String? = null
     private var phoneId = -1
     private var locId = -1
+    private var driveId = -1
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var focus: AudioFocusRequest? = null
@@ -194,11 +195,31 @@ class MainActivity : Activity() {
             try { geoCb?.invoke(geoOrigin, ok, false) } catch (e: Exception) { }
             geoCb = null; geoOrigin = null
         } else if (code == 79) {
-            if (locId >= 0) reply(locId, true, "{\"granted\":$ok}")
+            if (locId >= 0) reply(locId, true, "{\\"granted\\":$ok}")
             locId = -1
         } else if (code == 77) {
-            if (phoneId >= 0) reply(phoneId, true, "{\"granted\":$ok}")
+            if (phoneId >= 0) reply(phoneId, true, "{\\"granted\\":$ok}")
             phoneId = -1
+        } else if (code == 80) {
+            val id = driveId
+            driveId = -1
+            if (id >= 0) {
+                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    startDriveService(id)
+                } else {
+                    reply(id, false, JSONObject.quote("Precise location permission is required for screen-off driving mode"))
+                }
+            }
+        }
+    }
+
+    private fun startDriveService(id: Int) {
+        try {
+            val service = Intent(this, DriveService::class.java)
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
+            reply(id, true, "{}")
+        } catch (e: Exception) {
+            reply(id, false, JSONObject.quote(e.message ?: "Could not start driving service"))
         }
     }
 
@@ -274,11 +295,14 @@ class MainActivity : Activity() {
                         reply(id, true, "{}")
                     }
                     "Drive.start" -> runOnUiThread {
-                        try {
-                            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
-                                startForegroundService(Intent(this@MainActivity, DriveService::class.java))
-                        } catch (e: Exception) { }
-                        reply(id, true, "{}")
+                        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                            startDriveService(id)
+                        } else if (driveId >= 0) {
+                            reply(id, false, JSONObject.quote("A location permission request is already in progress"))
+                        } else {
+                            driveId = id
+                            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 80)
+                        }
                     }
                     "Drive.stop" -> runOnUiThread {
                         try { stopService(Intent(this@MainActivity, DriveService::class.java)) } catch (e: Exception) { }
