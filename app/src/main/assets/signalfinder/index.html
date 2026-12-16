@@ -334,7 +334,7 @@ header .chip{margin-left:auto}
 <label>About</label><p class="mu">Roadwave v2.1 · build <b id="bld"></b>. Signal scans and saved data stay on your phone. Your position is sent only to look things up: OpenStreetMap (place names, search, routes), Wikipedia (attractions and area facts) and Google News (local headlines), and to your own friends database if you join a group.<br>Map data © OpenStreetMap contributors.</p>
 <div class="row2"><button id="clr">Delete all saved data</button></div></div></div></div>
 <div id="toast" hidden></div>
-<div id="ov"><div style="font-size:46px">📶</div><h2>Signal Finder</h2><p>Finds the direction of your strongest network. It needs your location and compass.</p>
+<div id="ov"><div style="font-size:46px">📶</div><h2>RoadWave</h2><p>Finds the direction of your strongest network. It needs your location and compass.</p>
 <div class="pr"><span>📍 Location</span><b id="pL">Not enabled</b></div><div class="pr"><span>🧭 Compass</span><b id="pC">Not enabled</b></div>
 <button class="cta" id="en">Enable location &amp; compass</button><a class="alt" id="ext" target="_blank" rel="noopener" hidden>Open in browser</a><button class="alt" id="sk" hidden>Continue without compass</button><small id="pMsg">Your browser will ask for permission. Nothing leaves your device.</small></div>
 </div>
@@ -443,7 +443,7 @@ let S=[],Tr=[],SP=[],pos={x:0,y:0},org=null,hd=0,hv={x:1,y:0},timer=null,wid=nul
  lastOri=0,G={},gT=-999,rot=0,sel=null,heat=null,heatD=true,VW=null,NR={lo:0,hi:100},busy=false,cur=0,L=false,pend=0,fix=false,
  pL='off',pC='off',peak=null,MK=[],cap=null,curDbm=null,curSrc="",curEx=null,HIST=[],histLast=null,mapOn=true,tileURL="",tileAttr="",page="scan",covDirty=true,TN=0,CV={la:22.5,lo:79,zf:4.2,fit:false},csel=null,W2=300,H2=300,NRA={lo:0,hi:100},motionActive=null,msd=0,mBuf=[],moveSince=0,gpsPaused=false,pollT=0,motion="moving",autoPause=true,northUp=false,units="m",themeSet="auto",eco=false,keep=false,pushed=false,W=300,T={},cache={};
 const cOK=()=>Date.now()-lastOri<2000;
-const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),VER='2.1.0',BUILD='20261208-01',PRIVACY_URL='https://YOUR-DOMAIN/privacy.html',SRC_URL='https://github.com/YOUR-USER/signal-finder';
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),VER='2.1.0',BUILD='20261208-01',PRIVACY_URL='https://nir8.pages.dev/privacy.html',SRC_URL='https://github.com/NIR-8/Roadwave';
 let SIG=null;if(NATIVE){try{SIG=Capacitor.registerPlugin('SignalInfo')}catch(e){}}
 const PROBES=['https://www.gstatic.com/generate_204','https://cp.cloudflare.com/generate_204','https://connectivitycheck.gstatic.com/generate_204'];
 const fd=m=>units==='ft'?Math.round(m*3.28084)+' ft':(m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m');
@@ -1019,7 +1019,7 @@ function renderMarks(){
    '<small>'+(m.peakDbm!=null?'best sample '+m.peakDbm+' dBm · ':'')+new Date(m.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+(dd?' · '+fd(dd.dist)+' '+card(dd.br)+' from you':'')+'</small>'+
    '<div class="mbar"><i style="width:'+Math.round(10+90*t)+'%;background:hsl('+Math.round(t*120)+',85%,45%)"></i></div></div><div><button data-go="'+e.i+'">Go</button><button data-rm="'+e.i+'" aria-label="Delete">🗑</button></div></div>'}).join('')}
 function marksText(){if(!MK.length)return'';const{val,list}=ranked();
- return'Signal Finder — spot comparison\n'+list.map((e,r)=>{const m=e.m;return(r+1)+'. '+m.label+': '+(m.dbm!=null?Math.round(m.dbm)+' dBm':Math.round(m.score)+'%')+(m.sinr!=null?', SINR '+Math.round(m.sinr)+' dB':'')+(m.band?', '+m.band:'')+(m.net?' '+m.net:'')+' ('+new Date(m.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+')'+(r===0?'  ← strongest':'')}).join('\n')}
+ return'RoadWave — spot comparison\n'+list.map((e,r)=>{const m=e.m;return(r+1)+'. '+m.label+': '+(m.dbm!=null?Math.round(m.dbm)+' dBm':Math.round(m.score)+'%')+(m.sinr!=null?', SINR '+Math.round(m.sinr)+' dB':'')+(m.band?', '+m.band:'')+(m.net?' '+m.net:'')+' ('+new Date(m.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+')'+(r===0?'  ← strongest':'')}).join('\n')}
 function setPeak(){setT('sPk',peak?(peak.dbm!=null?String(Math.round(peak.dbm)):Math.round(peak.score)+'%'):'–');setT('mk',cap?'⏳ '+Math.max(1,Math.ceil((4-cap.vals.length)*2.5))+'s':'📍 Mark')}
 async function shareText(title,txt){try{if(NATIVE)await Capacitor.registerPlugin('Share').share({title,text:txt,dialogTitle:title});else if(navigator.share)await navigator.share({title,text:txt});else{await navigator.clipboard.writeText(txt);toast('Copied to clipboard')}}catch(e){toast('Share cancelled')}}
 /* ---- settings, scans, export ---- */
