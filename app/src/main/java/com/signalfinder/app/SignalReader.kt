@@ -176,12 +176,13 @@ object SignalReader {
                 else if (ci is CellInfoLte) regLte = true
             }
         }
-        var mode = if (regNr && !regLte) "SA" else "NSA"
+        // Registered cells are authoritative: an LTE anchor plus NR is NSA.
+        if (regNr) return if (regLte) "NSA" else "SA"
+        // NETWORK_TYPE_NR alone does not distinguish SA from NSA.
         try {
-            val dt = tm.dataNetworkType
-            if (dt == TelephonyManager.NETWORK_TYPE_NR) mode = "SA"
-            else if (dt == TelephonyManager.NETWORK_TYPE_LTE) mode = "NSA"
+            if (tm.dataNetworkType == TelephonyManager.NETWORK_TYPE_NR) return "NR (mode unknown)"
+            if (tm.dataNetworkType == TelephonyManager.NETWORK_TYPE_LTE) return "NSA"
         } catch (e: Throwable) { }
-        return mode
+        return "NSA"
     }
 }
