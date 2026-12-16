@@ -1986,7 +1986,7 @@ function updateAwake(){const on=navOn&&!dark;if(typeof SIG!=='undefined'&&SIG){t
 /* A background service (GPS + announcements with the screen off) runs only while it is needed. */
 function syncSvc(){
  const need=!!(DRV&&(set.radio||navOn||dark));
- if(need&&!svcOn){svcOn=true;DRV.start().catch(()=>{svcOn=false})}
+ if(need&&!svcOn){svcOn=true;DRV.start().catch(e=>{svcOn=false;toast((e&&e.message)||'Screen-off driving mode could not start. Check Location and GPS settings.')})}
  else if(!need&&svcOn){svcOn=false;DRV.stop().catch(()=>{})}}
 function navState(on){navOn=!!on;updateAwake();syncSvc()}
 window.__nf=function(la,lo,sp,hd,acc,alt,t){
