@@ -281,10 +281,21 @@ class MainActivity : Activity() {
     }
 
     private fun startDriveService(id: Int) {
+        if (DriveService.running) {
+            reply(id, true, "{}")
+            return
+        }
         try {
             val service = Intent(this, DriveService::class.java)
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
-            reply(id, true, "{}")
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                if (DriveService.running) {
+                    reply(id, true, "{}")
+                } else {
+                    val reason = DriveService.startError.ifBlank { "Driving service did not start. Check Location and battery settings." }
+                    reply(id, false, JSONObject.quote(reason))
+                }
+            }, 1200L)
         } catch (e: Exception) {
             reply(id, false, JSONObject.quote(e.message ?: "Could not start driving service"))
         }

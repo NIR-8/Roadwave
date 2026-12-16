@@ -23,7 +23,7 @@ import android.os.Looper
 class DriveService : Service() {
     private var lm: LocationManager? = null
     private var started = false
-    companion object { @Volatile var running = false }
+    companion object { @Volatile var running = false; @Volatile var startError = "" }
 
     private val ll = object : LocationListener {
         override fun onLocationChanged(l: Location) {
@@ -58,9 +58,8 @@ class DriveService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (started) return START_NOT_STICKY
-        started = true
-        running = true
+        if (started && running) return START_NOT_STICKY
+        startError = ""
         try {
             val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
             nm.createNotificationChannel(NotificationChannel("rw_drive", "Drive mode", NotificationManager.IMPORTANCE_LOW))
@@ -74,14 +73,23 @@ class DriveService : Service() {
                 .build()
             if (Build.VERSION.SDK_INT >= 29) startForeground(42, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
             else startForeground(42, n)
-            val m = getSystemService(LOCATION_SERVICE) as LocationManager
-            lm = m
-            m.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 5f, ll, Looper.getMainLooper())
+
+            val manager = getSystemService(LOCATION_SERVICE) as LocationManager
+            if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                throw IllegalStateException("Turn on Location/GPS to use screen-off driving mode")
+            }
+            manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 5f, ll, Looper.getMainLooper())
+            lm = manager
             lastFix = System.currentTimeMillis()
+            started = true
+            running = true
             h.postDelayed(chk, 20000L)
         } catch (e: Exception) {
             running = false
-            stopSelf()
+            started = false
+            startError = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
+            try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Exception) { }
+            stopSelf(startId)
         }
         return START_NOT_STICKY
     }
