@@ -156,8 +156,9 @@ object Speech {
     }
 
     private fun release() {
+        val f = focus ?: return
+        focus = null
         try {
-            val f = focus ?: return
             val app = ctx ?: return
             (app.getSystemService(Context.AUDIO_SERVICE) as AudioManager).abandonAudioFocusRequest(f)
         } catch (e: Exception) { }
