@@ -308,7 +308,7 @@ class MainActivity : Activity() {
             else { wv.onResume(); wv.resumeTimers() }
         } catch (e: Exception) { }
     }
-    override fun onResume() { super.onResume(); resumed = true; syncPause() }
+    override fun onResume() { super.onResume(); resumed = true; syncPause(); autoCheckForUpdates() }
     override fun onPause() { resumed = false; syncPause(); super.onPause() }
 
     override fun onDestroy() {
