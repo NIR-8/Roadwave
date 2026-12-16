@@ -85,13 +85,9 @@ object SignalReader {
 
     private fun readCell(tm: TelephonyManager, infos: List<CellInfo>?): Cell? {
         var best: Cell? = null
-        if (Build.VERSION.SDK_INT >= 28) {
-            try {
-                val ss = tm.signalStrength
-                if (ss != null) for (c in ss.cellSignalStrengths) best = better(best, c)
-            } catch (e: Throwable) { }
-        }
-        if (best == null && infos != null) {
+        // Prefer the registered serving cell. signalStrength.cellSignalStrengths may
+        // also contain neighbour measurements and must not override the serving cell.
+        if (infos != null) {
             for (ci in infos) {
                 if (!ci.isRegistered) continue
                 val c: CellSignalStrength? = when {
@@ -104,6 +100,13 @@ object SignalReader {
                 }
                 if (c != null) best = better(best, c)
             }
+        }
+        // Fall back to the platform aggregate only when the serving-cell list is unavailable.
+        if (best == null && Build.VERSION.SDK_INT >= 28) {
+            try {
+                val ss = tm.signalStrength
+                if (ss != null) for (c in ss.cellSignalStrengths) best = better(best, c)
+            } catch (e: Throwable) { }
         }
         return best
     }
@@ -133,7 +136,9 @@ object SignalReader {
             return cur
         }
         if (dbm == NA || dbm > -30 || dbm < -150) return cur   // invalid reading
-        if (cur == null || rank > cur.rank) return Cell(dbm, c.level, rank, tech, rsrq, sinr)
+        if (cur == null || rank > cur.rank || (rank == cur.rank && dbm > cur.dbm)) {
+            return Cell(dbm, c.level, rank, tech, rsrq, sinr)
+        }
         return cur
     }
 
@@ -171,12 +176,13 @@ object SignalReader {
                 else if (ci is CellInfoLte) regLte = true
             }
         }
-        var mode = if (regNr && !regLte) "SA" else "NSA"
+        // Registered cells are authoritative: an LTE anchor plus NR is NSA.
+        if (regNr) return if (regLte) "NSA" else "SA"
+        // NETWORK_TYPE_NR alone does not distinguish SA from NSA.
         try {
-            val dt = tm.dataNetworkType
-            if (dt == TelephonyManager.NETWORK_TYPE_NR) mode = "SA"
-            else if (dt == TelephonyManager.NETWORK_TYPE_LTE) mode = "NSA"
+            if (tm.dataNetworkType == TelephonyManager.NETWORK_TYPE_NR) return "NR (mode unknown)"
+            if (tm.dataNetworkType == TelephonyManager.NETWORK_TYPE_LTE) return "NSA"
         } catch (e: Throwable) { }
-        return mode
+        return "NSA"
     }
 }
