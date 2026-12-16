@@ -138,6 +138,73 @@ class MainActivity : Activity() {
         val page = assets.open("signalfinder/index.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
             .replace("__FIREBASE_API_KEY__", BuildConfig.FIREBASE_API_KEY)
         wv.loadDataWithBaseURL("https://appassets.androidplatform.net/assets/signalfinder/", page, "text/html", "UTF-8", null)
+        autoCheckForUpdates()
+    }
+
+    /** Checks the latest APK release at most twice a day; Android still asks the user to approve installation. */
+    private fun autoCheckForUpdates() {
+        val prefs = getSharedPreferences("roadwave_updates", MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong("last_checked", 0L) < 12 * 60 * 60 * 1000L) return
+        prefs.edit().putLong("last_checked", now).apply()
+        Thread {
+            var connection: java.net.HttpURLConnection? = null
+            try {
+                connection = (java.net.URL("https://api.github.com/repos/NIR-8/Roadwave/releases?per_page=10")
+                    .openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                    useCaches = false
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("User-Agent", "RoadWave-Android")
+                }
+                if (connection.responseCode !in 200..299) return@Thread
+                val releases = org.json.JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+                var availableName = ""
+                var downloadUrl = ""
+                var availableCode = 0L
+                for (i in 0 until releases.length()) {
+                    val release = releases.optJSONObject(i) ?: continue
+                    val tag = release.optString("tag_name")
+                    val number = tag.substringAfterLast('-').toIntOrNull() ?: continue
+                    val assets = release.optJSONArray("assets") ?: continue
+                    for (j in 0 until assets.length()) {
+                        val asset = assets.optJSONObject(j) ?: continue
+                        if (!asset.optString("name").endsWith(".apk")) continue
+                        val candidate = asset.optString("browser_download_url")
+                        val uri = android.net.Uri.parse(candidate)
+                        if (uri.scheme == "https" && uri.host == "github.com") {
+                            availableName = release.optString("name", "RoadWave APK $number")
+                            downloadUrl = candidate
+                            availableCode = 1000L + number
+                        }
+                        break
+                    }
+                    if (downloadUrl.isNotBlank()) break
+                }
+                if (downloadUrl.isBlank()) return@Thread
+                val info = packageManager.getPackageInfo(packageName, 0)
+                val installedCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+                if (availableCode <= installedCode) return@Thread
+                val installedName = info.versionName ?: "unknown"
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        android.app.AlertDialog.Builder(this)
+                            .setTitle("RoadWave update available")
+                            .setMessage("$availableName is available. Installed version: $installedName.")
+                            .setNegativeButton("Later", null)
+                            .setPositiveButton("Download APK") { _, _ ->
+                                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(downloadUrl)))
+                            }
+                            .show()
+                    }
+                }
+            } catch (_: Exception) {
+                // Update checks must never interfere with GPS, navigation or announcements.
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
     }
 
     private val navAttrs = AudioAttributes.Builder()
