@@ -420,7 +420,7 @@ header .chip{margin-left:auto}
 <input id="frDb" class="in2" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off" autocapitalize="off"><div class="bts"><button class="bt p" id="frDbSave">Save address</button><button class="bt" id="frHelp">How?</button></div><div id="frHelpT" class="sub" hidden>1) console.firebase.google.com → Add project. 2) Build → Realtime Database → Create database. 3) Rules tab, paste the rules below, Publish. 4) Copy the database URL shown at the top of the Data tab.<div class="code">{"rules":{"rooms":{"$room":{"$key":{".read":true,".write":true}}}}}</div></div></div>
 <div class="cd2" id="frNo"><h3>Share locations</h3><p class="sub">Create a group and send the invite code, or join a friend's group with theirs.</p>
 <div class="bts"><button class="bt p" id="frNew">Create group</button></div>
-<input id="frJoinIn" class="in2" placeholder="Paste invite code (RW1.…)" autocomplete="off" autocapitalize="off"><div class="bts"><button class="bt" id="frJoin">Join group</button></div></div>
+<input id="frJoinIn" class="in2" placeholder="Paste invite code (RW2.… )" autocomplete="off" autocapitalize="off"><div class="bts"><button class="bt" id="frJoin">Join group</button></div></div>
 <div class="cd2" id="frYes" hidden><h3>Your group</h3>
 <label class="sw2"><span>Share my location<small>Friends in this group see you on their map</small></span><input type="checkbox" id="frShare"><i></i></label>
 <div class="bts"><button class="bt p" id="frInvite">Send invite</button><button class="bt" id="frFit">Show all on map</button><button class="bt d" id="frLeave">Leave</button></div>
@@ -1702,7 +1702,7 @@ const COLS=['#e5484d','#f76b15','#e5a50a','#30a46c','#0091ff','#6e56cf','#d6409f
 let prof=Object.assign({uid:rand(10),name:'',color:COLS[Math.floor(Math.random()*COLS.length)]},ls.get('rw_prof',{}));ls.set('rw_prof',prof);
 let grp=ls.get('rw_grp',null),shareOn=false,dbDef=ls.get('rw_db','');
 const legacyGroup=!!(grp&&!/^[a-z2-9]{32}$/.test(grp.key||''));
-if(legacyGroup){grp=null;ls.set('rw_grp',null);}
+if(legacyGroup){grp=null;ls.set('rw_grp',null);setTimeout(()=>toast('Friend sharing security was upgraded. Create a new group and send a new invite.'),2500);}
 ls.set('rw_share',false); // Re-consent after the host-validation update; never resume GPS sharing automatically.
 let mem={},fmk={},fLayer=null,pubAt=0,lastPub=null,pollT=null,nearSt={},batt=null,frOnline=true,leaveArm=false;
 const dbUrl=()=>(grp&&grp.db)||dbDef;
@@ -1806,7 +1806,7 @@ function wireFriends(){
  $('frDbSave').onclick=()=>{const u=normDb($('frDb').value);if(!goodDb(u)){toast('Use the https address of your database');return}dbDef=u;ls.set('rw_db',u);uiFrAll();toast('Saved')};
  $('frHelp').onclick=()=>{const h=$('frHelpT');h.hidden=!h.hidden};
  $('frNew').onclick=newGroup;$('frJoin').onclick=joinGroup;$('frLeave').onclick=leaveGroup;
- $('frShare').onchange=()=>{shareOn=$('frShare').checked;ls.set('rw_share',shareOn);if(shareOn){pubAt=0;frTick()}else if(grp){try{fetch(dbUrl()+'/rooms/'+grp.room+'/'+prof.uid+'.json',{method:'DELETE'}).catch(()=>{})}catch(e){}}toast(shareOn?'Sharing your location':'Location sharing paused')};
+ $('frShare').onchange=()=>{shareOn=$('frShare').checked;ls.set('rw_share',shareOn);if(shareOn){pubAt=0;frTick()}else if(grp){try{fetch(dbUrl()+'/rooms/'+grp.room+'/'+grp.key+'/'+prof.uid+'.json',{method:'DELETE'}).catch(()=>{})}catch(e){}}toast(shareOn?'Sharing your location':'Location sharing paused')};
  $('frInvite').onclick=()=>{if(!grp)return;try{shareText('Join my Roadwave group','Join my group on Roadwave 📍\n\nOpen the app → Friends → paste this code:\n'+invite())}catch(e){}};
  $('frFit').onclick=fitAll;
  $('frOnce').onclick=()=>{if(!cur){toast('Waiting for GPS…');return}try{shareText('My location','I am here: https://maps.google.com/?q='+cur.la.toFixed(6)+','+cur.lo.toFixed(6))}catch(e){}};
