@@ -417,10 +417,10 @@ header .chip{margin-left:auto}
 <div class="th"><h2>👥 Friends</h2><span class="chip" id="frSt">Not in a group</span></div>
 <div class="cd2" id="frProf"><h3>You</h3><input id="frName" class="in2" placeholder="Your name" maxlength="20" autocomplete="off"><div class="sw3" id="frCol"></div></div>
 <div class="cd2" id="frSetup" hidden><h3>One-time setup</h3><p class="sub">Friends see each other through a small free database that you own (Firebase Realtime Database). Create it once, paste its address here, then share the invite code with your friends. They only need the code.</p>
-<input id="frDb" class="in2" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off" autocapitalize="off"><div class="bts"><button class="bt p" id="frDbSave">Save address</button><button class="bt" id="frHelp">How?</button></div><div id="frHelpT" class="sub" hidden>1) console.firebase.google.com → Add project. 2) Build → Realtime Database → Create database. 3) Rules tab, paste the rules below, Publish. 4) Copy the database URL shown at the top of the Data tab.<div class="code">{"rules":{"rooms":{"$room":{"$key":{".read":true,".write":true}}}}}</div></div></div>
+<input id="frDb" class="in2" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off" autocapitalize="off"><div class="bts"><button class="bt p" id="frDbSave">Save address</button><button class="bt" id="frHelp">How?</button></div><div id="frHelpT" class="sub" hidden>1) console.firebase.google.com → Add project. 2) Build → Realtime Database → Create database. 3) Replace any old room-wide rules with the key-scoped rules below and Publish. Roadwave checks that room-wide reads are blocked before sharing. 4) Copy the database URL shown at the top of the Data tab.<div class="code">{"rules":{"rooms":{"$room":{"$key":{".read":true,".write":true}}}}}</div></div></div>
 <div class="cd2" id="frNo"><h3>Share locations</h3><p class="sub">Create a group and send the invite code, or join a friend's group with theirs.</p>
 <div class="bts"><button class="bt p" id="frNew">Create group</button></div>
-<input id="frJoinIn" class="in2" placeholder="Paste invite code (RW2.… )" autocomplete="off" autocapitalize="off"><div class="bts"><button class="bt" id="frJoin">Join group</button></div></div>
+<input id="frJoinIn" class="in2" placeholder="Paste invite code (RW2.…)" autocomplete="off" autocapitalize="off"><div class="bts"><button class="bt" id="frJoin">Join group</button></div></div>
 <div class="cd2" id="frYes" hidden><h3>Your group</h3>
 <label class="sw2"><span>Share my location<small>Friends in this group see you on their map</small></span><input type="checkbox" id="frShare"><i></i></label>
 <div class="bts"><button class="bt p" id="frInvite">Send invite</button><button class="bt" id="frFit">Show all on map</button><button class="bt d" id="frLeave">Leave</button></div>
@@ -1780,6 +1780,8 @@ async function verifyFrRules(){
  try{
   const write=await fetch(probeUrl,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({probe:true})});
   if(!write.ok)throw new Error('Firebase rejected the private group path. Replace the database rules with the updated rules shown in Friends → Help.');
+  const ownRead=await fetch(dbUrl()+'/rooms/'+grp.room+'/'+grp.key+'.json',{cache:'no-store'});
+  if(!ownRead.ok)throw new Error('Firebase rules must allow reading within the private group path.');
   const read=await fetch(dbUrl()+'/rooms/'+grp.room+'.json',{cache:'no-store'});
   if(read.ok){
    const data=await read.json();
