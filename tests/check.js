@@ -13,7 +13,22 @@ scripts.forEach((s, i) => { try { new vm.Script(s); ok(true, 'script ' + i + ' p
 ok(!/cdnjs\.cloudflare\.com/.test(html), 'no CDN script or style');
 ok(!/id="anCard"/.test(html), 'announcer card removed');
 
-// 3. motion tracker: stays still when standing, moves when riding
+// 3. friend-sharing rules are scoped and validate the location payload
+const ruleMatch = html.match(/<div class="code">([\\s\\S]*?)<\\/div>/);
+ok(!!ruleMatch, 'friend Firebase rules example present');
+if (ruleMatch) {
+  try {
+    const raw = ruleMatch[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    const parsed = JSON.parse(raw).rules.rooms.$room.$key;
+    ok(parsed['.read'] === true, 'group-key read is enabled for invited members');
+    ok(!Object.prototype.hasOwnProperty.call(parsed, '.write'), 'group-wide writes are not enabled');
+    ok(typeof parsed.$member['.write'] === 'string', 'writes are restricted to a member ID');
+    ok(typeof parsed.$member['.validate'] === 'string' && parsed.$member['.validate'].includes('newData.numChildren()==10'), 'location payload is validated');
+  } catch (e) { ok(false, 'friend Firebase rules JSON parses: ' + e.message); }
+}
+ok(html.includes('const marker=rand(10)') && html.includes("n:'Security check'"), 'runtime security probe uses a valid temporary member payload');
+
+// 4. motion tracker: stays still when standing, moves when riding
 const m = html.match(/\/\*TRACKER-START\*\/([\s\S]*?)\/\*TRACKER-END\*\//);
 ok(!!m, 'tracker block present');
 if (m) {
