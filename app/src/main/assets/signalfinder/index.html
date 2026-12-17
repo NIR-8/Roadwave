@@ -417,14 +417,14 @@ header .chip{margin-left:auto}
 <div class="th"><h2>👥 Friends</h2><span class="chip" id="frSt">Not in a group</span></div>
 <div class="cd2" id="frProf"><h3>You</h3><input id="frName" class="in2" placeholder="Your name" maxlength="20" autocomplete="off"><div class="sw3" id="frCol"></div></div>
 <div class="cd2" id="frSetup" hidden><h3>One-time setup</h3><p class="sub">Friends see each other through a small free database that you own (Firebase Realtime Database). Create it once, paste its address here, then share the invite code with your friends. They only need the code.</p>
-<input id="frDb" class="in2" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off" autocapitalize="off"><div class="bts"><button class="bt p" id="frDbSave">Save address</button><button class="bt" id="frHelp">How?</button></div><div id="frHelpT" class="sub" hidden>1) console.firebase.google.com → Add project. 2) Build → Realtime Database → Create database. 3) Rules tab, paste the rules below, Publish. 4) Copy the database URL shown at the top of the Data tab.<div class="code">{"rules":{"rooms":{"$room":{".read":true,".write":true}}}}</div></div></div>
+<input id="frDb" class="in2" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off" autocapitalize="off"><div class="bts"><button class="bt p" id="frDbSave">Save address</button><button class="bt" id="frHelp">How?</button></div><div id="frHelpT" class="sub" hidden>1) console.firebase.google.com → Add project. 2) Build → Realtime Database → Create database. 3) Replace any old room-wide rules with the key-scoped rules below and Publish. Roadwave checks that room-wide reads are blocked before sharing. 4) Copy the database URL shown at the top of the Data tab.<div class="code">{"rules":{"rooms":{"$room":{"$key":{".read":true,".write":true}}}}}</div></div></div>
 <div class="cd2" id="frNo"><h3>Share locations</h3><p class="sub">Create a group and send the invite code, or join a friend's group with theirs.</p>
 <div class="bts"><button class="bt p" id="frNew">Create group</button></div>
-<input id="frJoinIn" class="in2" placeholder="Paste invite code (RW1.…)" autocomplete="off" autocapitalize="off"><div class="bts"><button class="bt" id="frJoin">Join group</button></div></div>
+<input id="frJoinIn" class="in2" placeholder="Paste invite code (RW2.…)" autocomplete="off" autocapitalize="off"><div class="bts"><button class="bt" id="frJoin">Join group</button></div></div>
 <div class="cd2" id="frYes" hidden><h3>Your group</h3>
 <label class="sw2"><span>Share my location<small>Friends in this group see you on their map</small></span><input type="checkbox" id="frShare"><i></i></label>
 <div class="bts"><button class="bt p" id="frInvite">Send invite</button><button class="bt" id="frFit">Show all on map</button><button class="bt d" id="frLeave">Leave</button></div>
-<div id="frList"></div><p class="sub">Anyone who has the invite code can see the group. Only share it with people you trust.</p></div>
+<div id="frList"></div><p class="sub">The invite contains a 64-character private group key. Anyone with that code can read and update the group's live locations. Treat it like a password and share it only with trusted people. The database root and other groups are not readable through this rule.</p></div>
 <div class="cd2"><h3>Quick share</h3><p class="sub">No group needed: send your location once as a map link.</p><div class="bts"><button class="bt" id="frOnce">📍 Send my location</button></div></div>
 </div></div>
 
@@ -1701,6 +1701,8 @@ function drawAttr(){
 const COLS=['#e5484d','#f76b15','#e5a50a','#30a46c','#0091ff','#6e56cf','#d6409f','#12a594'];
 let prof=Object.assign({uid:rand(10),name:'',color:COLS[Math.floor(Math.random()*COLS.length)]},ls.get('rw_prof',{}));ls.set('rw_prof',prof);
 let grp=ls.get('rw_grp',null),shareOn=false,dbDef=ls.get('rw_db','');
+const legacyGroup=!!(grp&&!/^[a-f0-9]{64}$/.test(grp.key||''));
+if(legacyGroup){grp=null;ls.set('rw_grp',null);setTimeout(()=>toast('Friend sharing security was upgraded. Create a new group and send a new invite.'),2500);}
 ls.set('rw_share',false); // Re-consent after the host-validation update; never resume GPS sharing automatically.
 let mem={},fmk={},fLayer=null,pubAt=0,lastPub=null,pollT=null,nearSt={},batt=null,frOnline=true,leaveArm=false;
 const dbUrl=()=>(grp&&grp.db)||dbDef;
@@ -1718,11 +1720,11 @@ function frTick(){
  const now=Date.now(),mv=lastPub?hav(lastPub,[cur.la,cur.lo]):1e9,gap=(cur.spd>1.5||mv>40)?8000:60000;
  if(now-pubAt<gap)return;pubAt=now;lastPub=[cur.la,cur.lo];
  const body={n:prof.name||'Friend',c:prof.color,la:+cur.la.toFixed(5),lo:+cur.lo.toFixed(5),sp:+cur.spd.toFixed(1),hd:cur.hd==null?null:Math.round(cur.hd),ac:Math.round(cur.acc||0),t:now,b:batt,s:window.RW_SOS?1:0};
- fetch(dbUrl()+'/rooms/'+grp.room+'/'+prof.uid+'.json',{method:'PUT',body:JSON.stringify(body)}).then(r=>{frOnline=r.ok;uiFrStatus()}).catch(()=>{frOnline=false;uiFrStatus()})}
+ fetch(dbUrl()+'/rooms/'+grp.room+'/'+grp.key+'/'+prof.uid+'.json',{method:'PUT',body:JSON.stringify(body)}).then(r=>{frOnline=r.ok;uiFrStatus()}).catch(()=>{frOnline=false;uiFrStatus()})}
 function schedulePoll(ms){clearTimeout(pollT);if(grp)pollT=setTimeout(poll,ms)}
 async function poll(){
  if(!grp||!goodDb(dbUrl()))return;
- try{if(!document.hidden){const j=await jget(dbUrl()+'/rooms/'+grp.room+'.json',9000);frOnline=true;applyMembers(j||{})}}catch(e){frOnline=false}
+ try{if(!document.hidden){const j=await jget(dbUrl()+'/rooms/'+grp.room+'/'+grp.key+'.json',9000);frOnline=true;applyMembers(j||{})}}catch(e){frOnline=false}
  uiFrStatus();schedulePoll((tab==='map'||tab==='friends')?(cur&&cur.spd>1.5?8000:15000):30000)}
 function applyMembers(j){
  const now=Date.now(),next={};
@@ -1769,28 +1771,48 @@ function uiFrAll(){
  $('frName').value=prof.name||'';$('frShare').checked=!!shareOn;$('frDb').value=dbDef;
  $('frCol').innerHTML=COLS.map(c=>'<button data-c="'+c+'" style="--c:'+c+'" class="'+(c===prof.color?'on':'')+'" aria-label="Colour"></button>').join('');
  uiFriends();uiFrStatus()}
-const invite=()=>'RW1.'+b64u(JSON.stringify({u:grp.db,r:grp.room}));
+const invite=()=>'RW2.'+b64u(JSON.stringify({u:grp.db,r:grp.room,k:grp.key}));
+function secureGroupKey(){if(!window.crypto||!window.crypto.getRandomValues)throw new Error('Secure random generator unavailable');const bytes=new Uint8Array(32);window.crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
+async function verifyFrRules(){
+ if(!grp||!goodDb(dbUrl()))throw new Error('Join or create a group first');
+ const marker='_probe_'+secureGroupKey();
+ const probeUrl=dbUrl()+'/rooms/'+grp.room+'/'+grp.key+'/'+marker+'.json';
+ try{
+  const write=await fetch(probeUrl,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({probe:true})});
+  if(!write.ok)throw new Error('Firebase rejected the private group path. Replace the database rules with the updated rules shown in Friends → Help.');
+  const ownRead=await fetch(dbUrl()+'/rooms/'+grp.room+'/'+grp.key+'.json',{cache:'no-store'});
+  if(!ownRead.ok)throw new Error('Firebase rules must allow reading within the private group path.');
+  const read=await fetch(dbUrl()+'/rooms/'+grp.room+'.json',{cache:'no-store'});
+  if(read.ok){
+   const data=await read.json();
+   if(data&&data[grp.key]&&data[grp.key][marker])throw new Error('Your Firebase rules still allow room-wide reads. Replace the old room-wide rules before sharing your location.');
+   throw new Error('Could not verify that room-wide Firebase reads are blocked.');
+  }
+  if(read.status!==401&&read.status!==403)throw new Error('Could not verify Firebase security rules (HTTP '+read.status+').');
+  return true;
+ }finally{try{await fetch(probeUrl,{method:'DELETE'})}catch(e){}}
+}
 function startFr(){clearTimeout(pollT);mem={};started0=false;for(const u in fmk){try{fLayer.removeLayer(fmk[u])}catch(e){}}fmk={};if(grp){pubAt=0;frTick();poll()}uiFrAll()}
 function newGroup(){
  if(!dbUrl()){$('frSetup').hidden=false;toast('Add your database address first');return}
  if(!prof.name){toast('Type your name first');$('frName').focus();return}
- grp={room:'r'+rand(11),db:dbUrl()};ls.set('rw_grp',grp);shareOn=false;ls.set('rw_share',false);startFr();toast('Group created. Location sharing is OFF until you enable it.')}
+ let key;try{key=secureGroupKey()}catch(e){toast('Secure random generator unavailable; friend group not created');return}grp={room:'r'+rand(11),key,db:dbUrl()};ls.set('rw_grp',grp);shareOn=false;ls.set('rw_share',false);startFr();toast('Group created. Location sharing is OFF until you enable it.')}
 function joinGroup(){
  const code=String($('frJoinIn').value).trim();
- const m=code.match(/^RW1\.([A-Za-z0-9_\-]+)$/);if(!m){toast('Paste the complete invite code');return}
+ const m=code.match(/^RW2\.([A-Za-z0-9_\-]+)$/);if(!m){toast('Paste the complete invite code');return}
  if(!prof.name){toast('Type your name first');$('frName').focus();return}
  try{
   const o=JSON.parse(unb64u(m[1])),u=normDb(o.u);
-  if(!goodDb(u)||!/^[A-Za-z0-9_\-]{6,40}$/.test(o.r||''))throw new Error('invalid');
+  if(!goodDb(u)||!/^[A-Za-z0-9_\-]{6,40}$/.test(o.r||'')||!/^[a-f0-9]{64}$/.test(o.k||''))throw new Error('invalid');
   const host=new URL(u).host;
   if(!confirm('This invite connects Roadwave to Firebase host:\n\n'+host+'\n\nThe group may receive your name and live GPS only after you turn on “Share my location”. Continue?'))return;
-  grp={room:o.r,db:u};ls.set('rw_grp',grp);shareOn=false;ls.set('rw_share',false);$('frJoinIn').value='';startFr();toast('Joined. Location sharing is OFF until you enable it.');
+  grp={room:o.r,key:o.k,db:u};ls.set('rw_grp',grp);shareOn=false;ls.set('rw_share',false);$('frJoinIn').value='';startFr();toast('Joined. Location sharing is OFF until you enable it.');
  }catch(e){toast('That invite code is not valid')}}
 
 function leaveGroup(){
  const b=$('frLeave');if(!leaveArm){leaveArm=true;b.textContent='Tap again to leave';setTimeout(()=>{leaveArm=false;b.textContent='Leave'},3000);return}
  leaveArm=false;b.textContent='Leave';
- try{fetch(dbUrl()+'/rooms/'+grp.room+'/'+prof.uid+'.json',{method:'DELETE'}).catch(()=>{})}catch(e){}
+ try{fetch(dbUrl()+'/rooms/'+grp.room+'/'+grp.key+'/'+prof.uid+'.json',{method:'DELETE'}).catch(()=>{})}catch(e){}
  grp=null;ls.set('rw_grp',null);startFr();toast('You left the group')}
 function fitAll(){
  const m=NAVJS.getMap&&NAVJS.getMap(),pts=Object.values(mem).map(f=>[f.la,f.lo]);if(cur)pts.push([cur.la,cur.lo]);
@@ -1804,7 +1826,18 @@ function wireFriends(){
  $('frDbSave').onclick=()=>{const u=normDb($('frDb').value);if(!goodDb(u)){toast('Use the https address of your database');return}dbDef=u;ls.set('rw_db',u);uiFrAll();toast('Saved')};
  $('frHelp').onclick=()=>{const h=$('frHelpT');h.hidden=!h.hidden};
  $('frNew').onclick=newGroup;$('frJoin').onclick=joinGroup;$('frLeave').onclick=leaveGroup;
- $('frShare').onchange=()=>{shareOn=$('frShare').checked;ls.set('rw_share',shareOn);if(shareOn){pubAt=0;frTick()}else if(grp){try{fetch(dbUrl()+'/rooms/'+grp.room+'/'+prof.uid+'.json',{method:'DELETE'}).catch(()=>{})}catch(e){}}toast(shareOn?'Sharing your location':'Location sharing paused')};
+ $('frShare').onchange=async()=>{
+ const requested=$('frShare').checked;
+ if(requested){
+  $('frShare').checked=false;
+  try{await verifyFrRules();shareOn=true;ls.set('rw_share',true);$('frShare').checked=true;pubAt=0;frTick();toast('Sharing your location')}
+  catch(e){shareOn=false;ls.set('rw_share',false);uiFrAll();toast(e.message||'Firebase security check failed');}
+ }else{
+  shareOn=false;ls.set('rw_share',false);
+  if(grp){try{fetch(dbUrl()+'/rooms/'+grp.room+'/'+grp.key+'/'+prof.uid+'.json',{method:'DELETE'}).catch(()=>{})}catch(e){}}
+  toast('Location sharing paused');
+ }
+};
  $('frInvite').onclick=()=>{if(!grp)return;try{shareText('Join my Roadwave group','Join my group on Roadwave 📍\n\nOpen the app → Friends → paste this code:\n'+invite())}catch(e){}};
  $('frFit').onclick=fitAll;
  $('frOnce').onclick=()=>{if(!cur){toast('Waiting for GPS…');return}try{shareText('My location','I am here: https://maps.google.com/?q='+cur.la.toFixed(6)+','+cur.lo.toFixed(6))}catch(e){}};
