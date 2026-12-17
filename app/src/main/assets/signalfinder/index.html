@@ -1828,7 +1828,7 @@ function wireFriends(){
  const requested=$('frShare').checked;
  if(requested){
   $('frShare').checked=false;
-  try{await verifyFrRules();shareOn=true;ls.set('rw_share',true);pubAt=0;frTick();toast('Sharing your location')}
+  try{await verifyFrRules();shareOn=true;ls.set('rw_share',true);$('frShare').checked=true;pubAt=0;frTick();toast('Sharing your location')}
   catch(e){shareOn=false;ls.set('rw_share',false);uiFrAll();toast(e.message||'Firebase security check failed');}
  }else{
   shareOn=false;ls.set('rw_share',false);
