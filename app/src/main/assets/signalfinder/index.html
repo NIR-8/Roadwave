@@ -1773,6 +1773,23 @@ function uiFrAll(){
  uiFriends();uiFrStatus()}
 const invite=()=>'RW2.'+b64u(JSON.stringify({u:grp.db,r:grp.room,k:grp.key}));
 function secureGroupKey(){if(!window.crypto||!window.crypto.getRandomValues)throw new Error('Secure random generator unavailable');const bytes=new Uint8Array(32);window.crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
+async function verifyFrRules(){
+ if(!grp||!goodDb(dbUrl()))throw new Error('Join or create a group first');
+ const marker='_probe_'+secureGroupKey();
+ const probeUrl=dbUrl()+'/rooms/'+grp.room+'/'+grp.key+'/'+marker+'.json';
+ try{
+  const write=await fetch(probeUrl,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({probe:true})});
+  if(!write.ok)throw new Error('Firebase rejected the private group path. Replace the database rules with the updated rules shown in Friends → Help.');
+  const read=await fetch(dbUrl()+'/rooms/'+grp.room+'.json',{cache:'no-store'});
+  if(read.ok){
+   const data=await read.json();
+   if(data&&data[grp.key]&&data[grp.key][marker])throw new Error('Your Firebase rules still allow room-wide reads. Replace the old room-wide rules before sharing your location.');
+   throw new Error('Could not verify that room-wide Firebase reads are blocked.');
+  }
+  if(read.status!==401&&read.status!==403)throw new Error('Could not verify Firebase security rules (HTTP '+read.status+').');
+  return true;
+ }finally{try{await fetch(probeUrl,{method:'DELETE'})}catch(e){}}
+}
 function startFr(){clearTimeout(pollT);mem={};started0=false;for(const u in fmk){try{fLayer.removeLayer(fmk[u])}catch(e){}}fmk={};if(grp){pubAt=0;frTick();poll()}uiFrAll()}
 function newGroup(){
  if(!dbUrl()){$('frSetup').hidden=false;toast('Add your database address first');return}
@@ -1807,7 +1824,18 @@ function wireFriends(){
  $('frDbSave').onclick=()=>{const u=normDb($('frDb').value);if(!goodDb(u)){toast('Use the https address of your database');return}dbDef=u;ls.set('rw_db',u);uiFrAll();toast('Saved')};
  $('frHelp').onclick=()=>{const h=$('frHelpT');h.hidden=!h.hidden};
  $('frNew').onclick=newGroup;$('frJoin').onclick=joinGroup;$('frLeave').onclick=leaveGroup;
- $('frShare').onchange=()=>{shareOn=$('frShare').checked;ls.set('rw_share',shareOn);if(shareOn){pubAt=0;frTick()}else if(grp){try{fetch(dbUrl()+'/rooms/'+grp.room+'/'+grp.key+'/'+prof.uid+'.json',{method:'DELETE'}).catch(()=>{})}catch(e){}}toast(shareOn?'Sharing your location':'Location sharing paused')};
+ $('frShare').onchange=async()=>{
+ const requested=$('frShare').checked;
+ if(requested){
+  $('frShare').checked=false;
+  try{await verifyFrRules();shareOn=true;ls.set('rw_share',true);pubAt=0;frTick();toast('Sharing your location')}
+  catch(e){shareOn=false;ls.set('rw_share',false);uiFrAll();toast(e.message||'Firebase security check failed');}
+ }else{
+  shareOn=false;ls.set('rw_share',false);
+  if(grp){try{fetch(dbUrl()+'/rooms/'+grp.room+'/'+grp.key+'/'+prof.uid+'.json',{method:'DELETE'}).catch(()=>{})}catch(e){}}
+  toast('Location sharing paused');
+ }
+};
  $('frInvite').onclick=()=>{if(!grp)return;try{shareText('Join my Roadwave group','Join my group on Roadwave 📍\n\nOpen the app → Friends → paste this code:\n'+invite())}catch(e){}};
  $('frFit').onclick=fitAll;
  $('frOnce').onclick=()=>{if(!cur){toast('Waiting for GPS…');return}try{shareText('My location','I am here: https://maps.google.com/?q='+cur.la.toFixed(6)+','+cur.lo.toFixed(6))}catch(e){}};
