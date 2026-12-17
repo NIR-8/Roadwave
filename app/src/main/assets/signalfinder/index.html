@@ -1701,7 +1701,7 @@ function drawAttr(){
 const COLS=['#e5484d','#f76b15','#e5a50a','#30a46c','#0091ff','#6e56cf','#d6409f','#12a594'];
 let prof=Object.assign({uid:rand(10),name:'',color:COLS[Math.floor(Math.random()*COLS.length)]},ls.get('rw_prof',{}));ls.set('rw_prof',prof);
 let grp=ls.get('rw_grp',null),shareOn=false,dbDef=ls.get('rw_db','');
-const legacyGroup=!!(grp&&!/^[a-z2-9]{32}$/.test(grp.key||''));
+const legacyGroup=!!(grp&&!/^[a-f0-9]{64}$/.test(grp.key||''));
 if(legacyGroup){grp=null;ls.set('rw_grp',null);setTimeout(()=>toast('Friend sharing security was upgraded. Create a new group and send a new invite.'),2500);}
 ls.set('rw_share',false); // Re-consent after the host-validation update; never resume GPS sharing automatically.
 let mem={},fmk={},fLayer=null,pubAt=0,lastPub=null,pollT=null,nearSt={},batt=null,frOnline=true,leaveArm=false;
@@ -1772,18 +1772,19 @@ function uiFrAll(){
  $('frCol').innerHTML=COLS.map(c=>'<button data-c="'+c+'" style="--c:'+c+'" class="'+(c===prof.color?'on':'')+'" aria-label="Colour"></button>').join('');
  uiFriends();uiFrStatus()}
 const invite=()=>'RW2.'+b64u(JSON.stringify({u:grp.db,r:grp.room,k:grp.key}));
+function secureGroupKey(){if(!window.crypto||!window.crypto.getRandomValues)throw new Error('Secure random generator unavailable');const bytes=new Uint8Array(32);window.crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
 function startFr(){clearTimeout(pollT);mem={};started0=false;for(const u in fmk){try{fLayer.removeLayer(fmk[u])}catch(e){}}fmk={};if(grp){pubAt=0;frTick();poll()}uiFrAll()}
 function newGroup(){
  if(!dbUrl()){$('frSetup').hidden=false;toast('Add your database address first');return}
  if(!prof.name){toast('Type your name first');$('frName').focus();return}
- grp={room:'r'+rand(11),key:rand(32),db:dbUrl()};ls.set('rw_grp',grp);shareOn=false;ls.set('rw_share',false);startFr();toast('Group created. Location sharing is OFF until you enable it.')}
+ let key;try{key=secureGroupKey()}catch(e){toast('Secure random generator unavailable; friend group not created');return}grp={room:'r'+rand(11),key,db:dbUrl()};ls.set('rw_grp',grp);shareOn=false;ls.set('rw_share',false);startFr();toast('Group created. Location sharing is OFF until you enable it.')}
 function joinGroup(){
  const code=String($('frJoinIn').value).trim();
  const m=code.match(/^RW2\.([A-Za-z0-9_\-]+)$/);if(!m){toast('Paste the complete invite code');return}
  if(!prof.name){toast('Type your name first');$('frName').focus();return}
  try{
   const o=JSON.parse(unb64u(m[1])),u=normDb(o.u);
-  if(!goodDb(u)||!/^[A-Za-z0-9_\-]{6,40}$/.test(o.r||'')||!/^[a-z2-9]{32}$/.test(o.k||''))throw new Error('invalid');
+  if(!goodDb(u)||!/^[A-Za-z0-9_\-]{6,40}$/.test(o.r||'')||!/^[a-f0-9]{64}$/.test(o.k||''))throw new Error('invalid');
   const host=new URL(u).host;
   if(!confirm('This invite connects Roadwave to Firebase host:\n\n'+host+'\n\nThe group may receive your name and live GPS only after you turn on “Share my location”. Continue?'))return;
   grp={room:o.r,key:o.k,db:u};ls.set('rw_grp',grp);shareOn=false;ls.set('rw_share',false);$('frJoinIn').value='';startFr();toast('Joined. Location sharing is OFF until you enable it.');
