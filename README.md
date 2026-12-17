@@ -15,6 +15,10 @@ Android app: a WebView UI (`app/src/main/assets/signalfinder/index.html`) with n
 
 Build: push to `main` or run **Build RoadWave APK** in GitHub Actions. Set the repository variable `RW_DB_URL` for friend sharing.
 
+## Android signing and release status
+
+Automatic GitHub Release publication is temporarily paused. The current signing keystore is tracked in this public repository and must be treated as compromised. Existing releases remain available, but new APKs must not be distributed until a package-preserving signing-lineage rotation has been tested on physical devices. Do not replace the keystore or change the application ID as a quick fix; either can prevent existing installations from updating.
+
 ## Rider features
 - Crash alert (off by default): hard impact while moving, then no movement. 30 s countdown, then alerts friends in your group and opens Share.
 - Network lost / back alerts, fuel reminder (own odometer, "Just filled up" resets it).
