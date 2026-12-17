@@ -77,7 +77,7 @@ class MainActivity : Activity() {
         root.addView(wv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val appInfo = packageManager.getPackageInfo(packageName, 0)
         val versionLabel = android.widget.TextView(this).apply {
-            text = "Roadwave ${appInfo.versionName}  •  Released 16 Dec 2026"
+            text = "Roadwave ${appInfo.versionName}  •  Released ${BuildConfig.RELEASE_DATE}"
             textSize = 10f; setTextColor(Color.WHITE); gravity = android.view.Gravity.CENTER
             setPadding(10, 5, 10, 5); alpha = 0.82f
             setBackgroundColor(Color.rgb(24, 35, 45)); isClickable = false
