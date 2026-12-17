@@ -14,7 +14,7 @@ ok(!/cdnjs\.cloudflare\.com/.test(html), 'no CDN script or style');
 ok(!/id="anCard"/.test(html), 'announcer card removed');
 
 // 3. friend-sharing rules are scoped and validate the location payload
-const ruleMatch = html.match(/<div class="code">([\\s\\S]*?)<\\/div>/);
+const ruleMatch = html.match(/<div class="code">([\s\S]*?)<\/div>/);
 ok(!!ruleMatch, 'friend Firebase rules example present');
 if (ruleMatch) {
   try {
