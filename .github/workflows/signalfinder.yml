@@ -37,7 +37,7 @@ jobs:
           gradle assembleDebug --no-daemon --console=plain --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk RoadWave-${{ github.run_number }}.apk
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: RoadWave-${{ github.run_number }}
           path: RoadWave-${{ github.run_number }}.apk
